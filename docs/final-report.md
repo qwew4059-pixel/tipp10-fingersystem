@@ -161,3 +161,11 @@ Alle übrigen P2-Punkte wurden in den Prompts 2–10 umgesetzt oder als bewusste
 - Browser-Rundgang ohne JS-Fehler dokumentiert (Abschnitt 3.3); 0 `pageerror`/`console.error`/`console.warn` in normalen Abläufen.
 - Aufgeräumt: temporäre Export-/Importdateien `tmp-export.json`/`tmp-import.json` gelöscht; keine Screenshots angelegt; Dev-Server beendet (Port 3000 nicht erreichbar); `git status` enthält nur die erwarteten Projektänderungen (keine Temp-Dateien); keine neuen Pakete; kein Commit, kein Push, kein Deploy.
 - `docs/status.md` ist auf **abgeschlossen** gesetzt (Abschnitt 14).
+
+## 10. Nachtrag: Veröffentlichung und Release (22.12.2026)
+
+- **Öffentliches Repository:** <https://github.com/qwew4059-pixel/tipp10-fingersystem> (AGPL-3.0). Der zuvor verknüpfte Remote `qwew4059-pixel/vokabla` gehört zu einem anderen Projekt (MIT, Firefox-Erweiterung, Tag `v0.1.0`); er wurde nicht verändert. Der neue Hauptbranch `main` wurde dorthin gepusht.
+- **F39 geschlossen:** Der Footer enthält jetzt einen Link „Quellcode auf GitHub (AGPL-3.0)“; das README nennt Repository und Quelle (AGPL §13). Damit sind Quellcodeangebot, Footer-Link und Lizenzfeld vollständig. Offener Hinweis: Die 22 Farbpaletten orientieren sich an omarchy.org; die Lizenzlage der Palettenquelle vor kommerzieller Nutzung prüfen (keine Rechtsberatung).
+- **Release:** Tag `v1.0.0` und GitHub Release <https://github.com/qwew4059-pixel/tipp10-fingersystem/releases/tag/v1.0.0>; Begründung: stabiler, geprüfter Stand (180 Tests, Typprüfung und Build grün, Version 1.0.0 in `package.json`).
+- **Historie:** Neun logische Conventional Commits auf einem neuen Wurzel-Commit, danach ein Footer-Feature-Commit und ein Doku-Commit; Arbeitsbaum sauber. Details in Abschnitt 15 von `docs/status.md`.
+- **Weiterhin offen:** Kein Deploy der Live-Seite (`freebuff-sites-build/` bleibt alter Stand); fachliche Restlücken F9-Rest, F10, F13-Rest, F14-Rest; keine Cloud-Synchronisierung; keine automatisierten Browser-/E2E-Tests; keine visuelle Prüfung des neuen Footer-Links.

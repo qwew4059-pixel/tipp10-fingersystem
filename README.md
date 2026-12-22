@@ -7,6 +7,9 @@ Kein Konto, kein Backend – der Fortschritt bleibt lokal im Browser (`localStor
 **Status:** Version 1.0.0 (Dezember 2026). 180 Tests, Typprüfung und Build sind grün;
 Details und bekannte Grenzen stehen im [Abschlussbericht](docs/final-report.md).
 
+**Repository:** [github.com/qwew4059-pixel/tipp10-fingersystem](https://github.com/qwew4059-pixel/tipp10-fingersystem)
+(öffentlich, AGPL-3.0).
+
 ## Setup und Nutzung
 
 Voraussetzungen: [Bun](https://bun.sh) (getestet mit Bun 1.x) und ein aktueller Browser.
@@ -261,8 +264,9 @@ Die Engine unter `src/lib/keybr/` ist eine Portierung von keybr.com
 Die portierten Dateien tragen Quellen-, Urheberrechts- und Änderungshinweis im Dateikopf
 (geändert 2026-12-21). Die deutsche Wortliste und das Sprachmodell in `src/lib/keybr/data/`
 sind Daten aus diesem Projekt und stehen ebenfalls unter AGPL-3.0. Der Lizenztext liegt in
-`LICENSE`; das Feld `license` in `package.json` steht auf `AGPL-3.0-only`. Ein Quellcode-Link
-in der Oberfläche (AGPL §13) steht noch aus, solange der Quellcode nicht veröffentlicht ist.
+`LICENSE`; das Feld `license` in `package.json` steht auf `AGPL-3.0-only`. Der Quellcode ist
+öffentlich unter https://github.com/qwew4059-pixel/tipp10-fingersystem verfügbar; der Footer
+verlinkt ihn (AGPL §13).
 
 Die Themes und Animationen orientieren sich an omarchy.org; die 22 Farbpaletten sind von
 dort übernommen. Dies ist ein eigenständiges Lernprojekt und steht in keiner Verbindung zur
@@ -281,7 +285,7 @@ Tipp10-Software.
   den max. 500 gespeicherten Ergebnissen; keine Zeitzonenauswahl.
 - **Navigation:** Unbekannte Pfade zeigen die Startseite und korrigieren die URL nicht.
 - **Bundle:** Routen und Engine werden per `React.lazy`/`Suspense` bei Bedarf geladen
-  (Start-Entry 374,01 kB / gzip 124,85 kB; Engine-Chunk 120,12 kB / gzip 45,70 kB); keine
+  (Start-Entry 374,19 kB / gzip 124,95 kB; Engine-Chunk 120,12 kB / gzip 45,69 kB); keine
   Chunk-Warnung über 500 kB mehr. Die Summe aller Chunks liegt durch die Aufteilung leicht
   über dem früheren Einzelbundle.
 - **Werkzeuge:** Keine Lint-/Format-Konfiguration im Projekt; keine automatisierten
