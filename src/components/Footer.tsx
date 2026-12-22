@@ -12,9 +12,11 @@ type Props = {
   onStart: () => void
 }
 
+const SOURCE_URL = 'https://github.com/qwew4059-pixel/tipp10-fingersystem'
+
 const COLUMNS: readonly {
   title: string
-  links: readonly { label: string; href: `${RoutePath}${string}` }[]
+  links: readonly { label: string; href: `${RoutePath}${string}` | string; external?: boolean }[]
 }[] = [
   {
     title: 'Lernen',
@@ -32,6 +34,7 @@ const COLUMNS: readonly {
       { label: 'Wie der Algorithmus arbeitet', href: '/methode' },
       { label: 'Zahlen', href: '/zahlen' },
       { label: 'Prinzipien', href: '/prinzipien' },
+      { label: 'Quellcode auf GitHub (AGPL-3.0)', href: SOURCE_URL, external: true },
     ],
   },
 ]
@@ -65,7 +68,11 @@ export function Footer({ currentTheme, onSelectTheme, onOpenPicker, onStart }: P
                 <ul>
                   {column.links.map((link) => (
                     <li key={link.label}>
-                      <a className="footer-link" href={link.href}>
+                      <a
+                        className="footer-link"
+                        href={link.href}
+                        {...(link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                      >
                         {link.label}
                       </a>
                     </li>
