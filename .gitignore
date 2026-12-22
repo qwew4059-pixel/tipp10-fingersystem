@@ -1,0 +1,23 @@
+# Abhängigkeiten und Build-Ausgaben
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Umgebungsdateien (nur die Vorlage wird getrackt)
+.env
+.env.*
+!.env.example
+
+# Logs und temporäre Dateien
+*.log
+tmp-*
+.DS_Store
+Thumbs.db
+
+# Editoren
+.vscode/
+.idea/
+
+# Lokaler Build der Freebuff-Vorschau
+/freebuff-sites-build/
