@@ -4,7 +4,7 @@ Ein adaptiver Zehn-Finger-Trainer im Look von Omarchy: 22 Themes, Pixel-Wordmark
 animiertes Pixel-Feld und ein Lernalgorithmus, der deine Schwächen findet.
 Kein Konto, kein Backend – der Fortschritt bleibt lokal im Browser (`localStorage`).
 
-**Status:** Version 1.0.0 (Dezember 2026). 211 Unit-Tests, 31 E2E-Tests, Typprüfung und Build sind grün;
+**Status:** Version 1.0.0 (Dezember 2026). 228 Unit-Tests, 34 E2E-Tests, Typprüfung und Build sind grün;
 Details und bekannte Grenzen stehen im [Abschlussbericht](docs/final-report.md).
 
 **Repository:** [github.com/qwew4059-pixel/tipp10-fingersystem](https://github.com/qwew4059-pixel/tipp10-fingersystem)
@@ -18,7 +18,7 @@ Node.js ist nicht nötig; das Projekt hat kein Backend, kein Konto und keine Dat
 ```sh
 bun install          # Abhängigkeiten aus bun.lock installieren (optional: --frozen-lockfile)
 bun run dev          # Dev-Server auf http://localhost:3000
-bun test             # 211 Tests für Engine, Profil, Layouts, Statistik, Übungsinhalte und Barrierefreiheit
+bun test             # 228 Tests für Engine, Profil, Layouts, Statistik, Prognose, Übungsinhalte und Barrierefreiheit
 bun run test:e2e     # E2E-Tests mit Playwright gegen den Production-Build (baut zuerst)
 bun run typecheck    # strenge TypeScript-Prüfung (tsc --noEmit)
 bun run build        # Typprüfung + erzeugt die ausgelieferte Version in dist/
@@ -27,19 +27,16 @@ bun run preview      # lokale Vorschau des Builds auf http://localhost:4173
 
 Für die E2E-Tests einmalig Chromium installieren (`bunx playwright install chromium` bzw.
 `--with-deps`). `bun run test:e2e` baut, startet `vite preview` auf Port 4173 und führt
-`e2e/` aus; jeder Test schlägt bei `console.error`/`pageerror` fehl.
-
-Es sind keine Lint- oder Formatwerkzeuge konfiguriert; geprüft werden `strict`,
-`noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`, Tests, Build und E2E.
+`e2e/` aus; jeder Test schlägt bei `console.error`/`pageerror` fehl. Keine Lint-/Formatwerkzeuge;
+geprüft werden TypeScript `strict`, Tests, Build und E2E.
 
 Nutzung: `/trainer` öffnen und losschreiben; alle Einstellungen, Themes und das Lernprofil
 bleiben lokal im Browser (keine Anmeldung, keine Serververbindung).
 
 ## Konfiguration
 
-Der Betrieb braucht **keine Umgebungsvariablen und keine Secrets**. Als Vorlage und
-Dokumentation dient [`.env.example`](.env.example): Für lokale Anpassungen nach `.env`
-kopieren; `.env` und `.env.*` stehen in `.gitignore`, nur `.env.example` wird versioniert.
+Der Betrieb braucht **keine Umgebungsvariablen und keine Secrets**. [`.env.example`](.env.example)
+ist reine Vorlage; `.env` und `.env.*` stehen in `.gitignore`. Die App liest keine `VITE_*`-Variablen.
 
 | Einstellung | Ort | Standard |
 | --- | --- | --- |
@@ -48,8 +45,6 @@ kopieren; `.env` und `.env.*` stehen in `.gitignore`, nur `.env.example` wird ve
 | Build-Ausgabe | Vite | `dist/` (nicht versioniert) |
 | Standard-Theme | `src/themes.ts` | `tokyo-night` |
 | Lernprofil / Theme | `localStorage` | `tipp10-keybr-v2` / `tipp10-theme` |
-
-Die App liest keine `VITE_*`-Variablen; neue Variablen gehören dokumentiert in `.env.example`.
 
 ## Funktionen
 
@@ -66,6 +61,11 @@ Die App liest keine `VITE_*`-Variablen; neue Variablen gehören dokumentiert in 
   keine Buchtexte). Ergebnisse fließen in die Buchstabenstatistik ein; während Wortliste und
   Code sind alle Buchstaben aktiv, Fokus und Freischalten pausieren. Inhalte werden per
   dynamischem Import erst bei Bedarf geladen.
+- **Lernrate & Prognose**: Für den Fokus-Buchstaben in der Lernübersicht und je schwächster
+  Taste auf `/statistik` schätzt eine keybr-nahe Polynomregression die Lernrate (WPM je
+  Lektion) und – bei R² ≥ 0,5 – die Lektionen bis zum Zieltempo. Bei zu wenig oder stark
+  streuenden Daten steht „noch nicht genug Daten“, bei Stagnation keine Zahl; alles ist als
+  Schätzung gekennzeichnet (`docs/prognose.md`).
 - **Tastenkürzel im Trainer**: `Esc` oder `Ctrl/Cmd + ←` startet die Lektion neu,
   `Ctrl/Cmd + →` überspringt sie, `Backspace` löscht ein Zeichen, `Ctrl/Cmd + Backspace`
   das Wort. AltGr-Zeichen wie `@` oder `€` sind tippbar. Außerhalb des Trainers wechselt
@@ -80,10 +80,9 @@ Die App liest keine `VITE_*`-Variablen; neue Variablen gehören dokumentiert in 
   (Zielzeit geteilt durch gemessene Zeit), schrittweisem Freischalten, Fokus auf die
   schwächste aktive Taste, Text-Eingabe mit Fehlerkorrektur, Ergebnisprüfung und einem
   Wortgenerator aus deutschem Sprachmodell plus 10.000 echten Wörtern.
-- **Themes**: 22 Omarchy-Paletten im Original (Tokyo Night als Standard; alle Namen auf
-  `/themes`). Wechsel über Theme-Showcase, Theme-Picker, Footer, Taste `T` oder das
-  Pixel-Wordmark; mit View-Transition-Wipe, sofern unterstützt und ohne reduzierte Bewegung.
-  Kontraste über abgeleitete Tokens (`docs/theme-contrast.md`).
+- **Themes**: 22 Omarchy-Paletten (Tokyo Night als Standard; alle Namen auf `/themes`).
+  Wechsel über Showcase, Picker, Footer, Taste `T` oder Pixel-Wordmark; View-Transition-Wipe
+  nur bei Unterstützung und ohne reduzierte Bewegung. Kontraste: `docs/theme-contrast.md`.
 - **Darstellung**: Omarchy-nahes Design mit Pixel-Wordmark und Pixel-Feld, Typewriter- und
   Zähler-Effekten, sichtbaren Fokuszuständen, `prefers-reduced-motion` und responsivem Layout;
   Hinweis für kleine Bildschirme ohne Tastatur.
@@ -92,16 +91,13 @@ Die App liest keine `VITE_*`-Variablen; neue Variablen gehören dokumentiert in 
   Overlay, `prefers-reduced-motion` mit statischen Cursorn.
 - **Stabilität & Pause**: Fehlergrenze mit „Neu laden“; nach 30 Minuten sichtbarer
   Übungszeit erscheint ein schließbarer Pausenhinweis.
-- **Laden & Tempo**: Routen und die keybr-Engine werden per `React.lazy`/`Suspense` erst bei
-  Bedarf geladen; die Trainer-Panels, Tastatur und Texte sind memoisiert, damit beim Tippen
-  nur die betroffenen Teile neu rendern. Wortlisten und Code-Snippets liegen in eigenen
-  Lazy-Chunks und werden erst bei Moduswahl geladen.
+- **Laden & Tempo**: Routen und keybr-Engine laden per `React.lazy`/`Suspense` bei Bedarf;
+  Trainer-Panels, Tastatur und Texte sind memoisiert. Wortlisten und Code-Snippets liegen in
+  eigenen Lazy-Chunks und laden erst bei Moduswahl.
 - **Tagesziel**: aktive Tippzeit pro lokalem Kalendertag, Standard 10 Minuten (0–120,
   0 = Aus). Kompakte Zeile im Trainer und Karte auf `/statistik`, ohne zusätzliche Speicherung
   aus den Ergebnissen berechnet; Lektionen über Mitternacht werden tageweise aufgeteilt.
   Keine Streaks, Benachrichtigungen oder Druck-Elemente.
-- **Persönliche Statistik** (`/statistik`): Tagesziel, Kennzahlen, Verlauf, Buchstabenstärke,
-  schwächste Tasten und Freischaltungen aus dem gespeicherten Profil.
 
 ## Seiten
 
@@ -110,9 +106,9 @@ Die App liest keine `VITE_*`-Variablen; neue Variablen gehören dokumentiert in 
 - `/themes` – Theme-Showcase und alle Namen; `/statistik` – persönliche Statistik mit Verlaufsdiagrammen
 - `/ueber` – das TIPP10-Prinzip; `/zahlen` – Kennzahlen mit Zählern; `/prinzipien` – die drei Grundsätze
 
-Die Navigation läuft clientseitig über die History API (`src/lib/router.ts`); direkte
-Aufrufe nutzen den SPA-Fallback des Servers. Der Header ist auf der Startseite transparent
-über dem Hero, sonst solide. Unbekannte Pfade zeigen die Startseite, ohne die URL zu ändern.
+Die Navigation läuft clientseitig über die History API (`src/lib/router.ts`); direkte Aufrufe
+nutzen den SPA-Fallback. Der Header ist auf der Startseite transparent, sonst solide.
+Unbekannte Pfade zeigen die Startseite, ohne die URL zu ändern.
 
 ## Tastaturlayouts
 
@@ -142,7 +138,8 @@ er ab der nächsten Lektion, mit Statushinweis. Details: `docs/layouts.md`.
 - **Verlauf:** letzte 30 Ergebnisse als zwei SVG-Diagramme (WPM, Genauigkeit in Prozent).
 - **Buchstaben:** keybr-Konfidenz und Fehlerquote pro Buchstabe des aktiven Layouts;
   nicht gemessene Buchstaben bleiben blass.
-- **Fokus:** bis zu 5 schwächste gemessene Tasten und Stand der Freischaltungen.
+- **Fokus:** bis zu 5 schwächste gemessene Tasten mit geschätzter Lernrate und Prognose
+  („noch nicht genug Daten“ statt Zahl bei unsicherer Lage) sowie Stand der Freischaltungen.
 
 Tagesgrenzen, Serien und Tagesziel nutzen die lokale Zeitzone (inkl. Sommer-/Winterzeit).
 Die reinen Funktionen liegen in `src/lib/statistics.ts`; Konzept: `docs/statistik-konzept.md`.
@@ -220,35 +217,40 @@ JSON-Datei exportieren und wieder importieren:
 │   ├── themes.ts         22 Paletten und Theme-Wechsel
 │   ├── styles.css        Design-Tokens, Layout, Fokus, Responsive, Reduced Motion
 │   ├── styles-today-goal.css  Kompakte Tagesziel-Anzeigen
-│   └── styles-practice-content.css  Additive Styles für die Praxisinhalte
+│   ├── styles-practice-content.css  Additive Styles für die Praxisinhalte
+│   └── styles-prognose.css  Additive Styles für Lernrate und Prognose
 ├── e2e/                  Playwright-E2E-Tests gegen den Production-Build
-├── tests/keybr/          19 Bun-Testdateien (211 Tests)
+├── tests/keybr/          20 Bun-Testdateien (228 Tests)
 ├── playwright.config.ts  Playwright-Konfiguration (Chromium, HTML-Report)
 ├── .github/workflows/    CI: typecheck, test, build und E2E bei Push und Pull Request
 ├── docs/                 Audit, Konzepte, Prüfberichte, Status und Abschlussbericht
 └── LICENSE               AGPL-3.0 (wegen der keybr-Portierung)
 ```
 
-`tests/keybr/` enthält 19 Testdateien mit 211 Tests (61.025 `expect()`-Aufrufe) für:
+`tests/keybr/` enthält 20 Testdateien mit 228 Tests (61.735 `expect()`-Aufrufe) für:
 TextInput/Fehlerkorrektur, Key-Statistiken, GuidedLesson, Wörterbuch und Modell, Zahlenmodus,
 Lektionsmodi und eigene Texte, Übungsinhalte (Wortlisten, Code, Lizenzen, Zeichenabdeckung
-und Hinweise je Layout, Statistikverhalten, Lazy-Loading), Tastaturlayouts,
+und Hinweise je Layout, Statistikverhalten, Lazy-Loading), Lernrate/Prognose (`findSession`,
+`LearningRate`, Verbesserung/Stagnation/Rückgang/Ausreißer, Zieltempo, sichere Werte),
+Tastaturlayouts,
 Persistenz/Migration/Import/Export, Statistikberechnung inklusive Tagesziel und Sommerzeit,
 Trainer-Übergangslogik, Zeitmessung sowie Ansagen-Begrenzung und Pausenlogik.
 
-`e2e/` enthält die Playwright-Tests (nur Chromium): alle 9 Routen direkt/neu laden und bei
+`e2e/` enthält 34 Playwright-Tests (nur Chromium): alle 9 Routen direkt/neu laden und bei
 390 px ohne Überlauf, Lektion abschließen, Fehlerkorrektur, `Esc`/`Ctrl+→`, eigener Text,
-Layoutwechsel, Theme-Persistenz, Export/Import, Tagesziel sowie Wortliste und Code
-(Lazy-Loading, Abschluss, AltGr-Hinweis bei `{`, Persistenz). Tests warten auf sichtbare
+Layoutwechsel, Theme-Persistenz, Export/Import, Tagesziel, Wortliste und Code
+(Lazy-Loading, Abschluss, AltGr-Hinweis bei `{`, Persistenz) sowie Lernrate/Prognose (leer,
+gefüllt, Stagnation, 390 px). Tests warten auf sichtbare
 Zustände und schlagen bei `console.error`/`pageerror` fehl; die CI führt `typecheck`, `test`,
 `build` und E2E aus und speichert bei Fehlern den Playwright-Report.
 
 - `src/components/Trainer.tsx` + `src/components/trainer/` – Trainer-Hülle, Sitzung (`useKeybrSession.ts`), Lade-Logik (`usePracticeContent.ts`, `useCustomMode.ts`, `sessionInitial.ts`, `sessionOutcome.ts`), Export/Import, Panels, Tastaturkürzel; `TodayGoal.tsx` für das Tagesziel
 - `src/lib/practiceContent.ts`, `src/content/` – Content-Registry, dynamische Imports und Wrapper für Wortlisten/Code
-- `src/lib/keybr/` – portierte keybr-Engine (u. a. `wordlist.ts`, `code.ts`, `contentids.ts`) samt Daten unter `data/`
+- `src/lib/forecastText.ts` – deutsche, als Schätzung gekennzeichnete Texte für die Prognose (nie NaN/Infinity/negativ)
+- `src/lib/keybr/` – portierte keybr-Engine (u. a. `wordlist.ts`, `code.ts`, `contentids.ts`, `learningrate.ts`, `learningsession.ts`) samt Daten unter `data/`
 - `src/lib/layouts.ts`, `src/lib/progressStore.ts`, `src/lib/progressImportValidation.ts`, `src/lib/keybrProgress.ts` – Layouts, Profil/Speicherung/Importvalidierung, Lektionsvorbereitung
 - `src/lib/statistics.ts`, `src/components/StatisticsPage.tsx`, `src/components/StatisticsCharts.tsx` – Statistik; `src/themes.ts`, `src/styles*.css` – Themes/Design
-- `docs/content/` – Inhalte und Lizenzdokumentation; `docs/` – Konzepte, Berichte, Roadmap-Archiv (`docs/roadmap-1.1-archiv.md`), Status und Abschlussbericht (`docs/final-report.md`, `docs/final/`)
+- `docs/content/` – Inhalte und Lizenzdokumentation; `docs/prognose.md` – Verfahren, Abweichungen, Schwellen der Lernrate; `docs/` – Konzepte, Berichte, Roadmap-Archiv (`docs/roadmap-1.1-archiv.md`), Status und Abschlussbericht (`docs/final-report.md`, `docs/final/`)
 
 ## Herkunft & Lizenz
 
@@ -275,17 +277,23 @@ Tipp10-Software.
   blockiert die Lektionskürzel.
 - **Nicht enthaltene keybr-Modi:** `books` (Buchinhalte) fehlt bewusst (keine Buchtexte);
   `wordlist` und `code` sind mit eigenen, lizenzierten Inhalten umgesetzt.
-- **Kein Konto/keine Cloud:** Kein Sync, keine Rangliste, keine Prognose- oder
-  Vergleichsansichten; das Profil hängt am Browser und Gerät.
+- **Kein Konto/keine Cloud:** Kein Sync, keine Rangliste, keine Cloud-Vergleiche; das Profil
+  hängt am Browser und Gerät.
 - **Grenzen der Statistik:** Verlauf max. 30 Ergebnisse; Serie und aktive Tage basieren auf
   den max. 500 gespeicherten Ergebnissen; keine Zeitzonenauswahl.
+- **Grenzen der Prognose:** Polynom-Extrapolation aus wenigen Lektionen, kein
+  Konfidenzintervall; Horizont 50 Lektionen; R²-Schwelle 0,5 und Stagnationsschwelle
+  0,05 WPM/Lektion; keine eigene Ausreißer-Bereinigung (Glättung α = 0,1 und R²-Prüfung);
+  Zahlenlektionen liefern keine Buchstabenproben. Details: `docs/prognose.md`.
 - **Navigation:** Unbekannte Pfade zeigen die Startseite und korrigieren die URL nicht.
 - **Bundle:** Routen, Engine und Übungsinhalte werden per `React.lazy`/`Suspense` bei Bedarf
-  geladen (Entry 375,26 kB / gzip 125,29 kB; Engine-Chunk 123,05 kB / gzip 46,69 kB;
-  TrainerPage 57,01 kB / gzip 16,88 kB; CSS 78,85 kB / gzip 15,43 kB; Lazy-Inhalte
+  geladen (Entry 375,27 kB / gzip 125,30 kB; Engine 123,05 kB / gzip 46,69 kB;
+  TrainerPage 57,53 kB / gzip 17,04 kB; StatisticsPage 15,02 kB / gzip 4,77 kB;
+  Prognose-Chunk 12,92 kB / gzip 4,78 kB; CSS 79,73 kB / gzip 15,55 kB; Lazy-Inhalte
   `wordlists-*.js` 5,61 kB / gzip 2,62 kB und `codeSnippets-*.js` 2,71 kB / gzip 0,86 kB).
-  Die Summe aller JS/CSS-Chunks liegt bei 690.881 B statt 672.761 B vor Schritt 4
-  (+18.120 B / +2,7 %); die Inhalte selbst laden erst bei Moduswahl.
+  Summe aller JS/CSS-Chunks: 698.690 B / gzip 229.756 B, +7.809 B (+1,1 %) gegenüber
+  Schritt 4 (690.881 B / 227.440 B) und +25.929 B gegenüber dem Stand vor Schritt 4
+  (672.761 B); die Inhalte selbst laden erst bei Moduswahl.
 - **Werkzeuge:** Keine Lint-/Format-Konfiguration im Projekt. E2E-Tests laufen mit
   `@playwright/test` (nur Chromium) gegen den Production-Build; einziges neues
   Entwicklungs-Werkzeug.

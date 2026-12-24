@@ -21,7 +21,7 @@
 | 2 | E2E + CI | Playwright-E2E-Tests für Kernabläufe und GitHub-Actions-CI für `typecheck`, `test`, `build`, E2E. | **erledigt** (24.12.2026) |
 | 3 | Tagesziel | F9-Rest: Tagesziel (`dailyGoal`) als Einstellung, Anzeige in Trainer und Statistik, Export/Import rückwärtskompatibel. | **erledigt** (24.12.2026) |
 | 4 | Übungsinhalte | F13-Rest: Wortlisten-Modus (`WordListLesson`) und Code-Schnipsel (`CodeLesson`) mit eigenen, lizenzierten Inhalten; Buchinhalte (`BooksLesson`) bewusst nicht umgesetzt, weil keine Buchtexte vorliegen. | **erledigt** (24.12.2026) |
-| 5 | Prognose | F10: Lernrate (`LearningRate`, `findSession`) und Tempo-Prognose aus der gespeicherten Historie, in der Statistik nachvollziehbar und mit Unsicherheit dargestellt. | offen |
+| 5 | Prognose | F10: Lernrate (`LearningRate`, `findSession`) und Tempo-Prognose aus der gespeicherten Historie, in der Statistik nachvollziehbar und mit Unsicherheit dargestellt. | **erledigt** (24.12.2026) |
 | 6 | Release 1.1.0 | Ergebnisse aus 2–5 integrieren, Version auf `1.1.0`, Doku und Status aktualisieren, vollständiger Prüflauf, Tag `v1.1.0`, GitHub Release, Production-Deploy und Live-Kurzprüfung. Nicht starten, solange einer der Schritte 2–5 blockiert ist. | offen |
 
 ## Frühere Schritte (1–3)
@@ -82,18 +82,43 @@ Die Summe steigt leicht, weil die Content-Logik und Auswahl-Oberfläche im Train
 
 **Nicht geprüft (als nicht geprüft gekennzeichnet):** keine Buchinhalte/`BooksLesson` (bewusst weggelassen, keine Buchtexte); kein Live-Deploy/Production-Check für Schritt 4; kein zweiter Browser außer Chromium, kein echter Screenreader, keine reale Hardware-Tastatur und kein Mobilgerät; Code-Snippets werden nicht in JavaScript-/Python-/Shell-Laufzeiten ausgeführt, sondern nur auf Tippbarkeit/Zeichenabdeckung geprüft; das US-Layout ist für die neuen Modi nur per Unit-Test geprüft, nicht per E2E; der Wortliste-E2E tippt die Standardliste (Kleinbuchstaben), die Satzzeichenliste wird im E2E nur angezeigt/geprüft (Zeichenabdeckung/Hinweise je Layout per Unit-Test).
 
+## Schritt 5 – Prognose: Ergebnis
+
+### 5.1 keybr-Vorlage und Übernahme
+
+- **Geprüft:** keybr.com, Commit `05a37bc5265f65ff538c59c613db29442f345d51` (temporärer Klon unter `/tmp`, danach gelöscht). Vorlage: letzte 30 Samples je Taste, `findSession` (Schnitt nach > 1 h Pause oder Verlangsamung mit mindestens vier Folgesamples), Polynomgrad 1/2/3 (≤ 10 / 11–20 / > 20 Samples), R² ≥ 0,5, Ableitung am letzten Index, Zielkreuzung innerhalb von 50 Lektionen.
+- **Übernommen:** `src/lib/keybr/learningsession.ts` (`findSession`) und `src/lib/keybr/learningrate.ts` (`analyzeLearningRate`, `LearningRate.from`) nutzen vorhandene `KeyStats.samples` und `settings.targetSpeed`; keine neue Speicherung oder Profilversion. Intern CPM, Anzeige WPM (÷ 5); die keybr-Referenzwerte (5 Samples, 400 → 360 ms, Ziel 175 CPM) ergeben identisch R² 0,9990293383742471, 0,832986832986835 WPM/Lektion, 3 Lektionen.
+- **Abweichungen (Details in [`docs/prognose.md`](prognose.md)):** sicheres Ergebnisobjekt mit Status und `null` statt NaN; `declining` mit positivem Betrag („Rückgang um …“); mindestens 4 Samples nach `findSession`; ungültige Samples gefiltert, Zieltempo-Fallback 175 CPM; x-Achse auf Phasenbeginn verschoben; Status `insufficient`, `uncertain`, `stagnant`, `declining`, `reached` (aktuelles Tempo ≥ Ziel), `projected`, `beyond_horizon`; keine separate Ausreißer-Entfernung (Glättung α = 0,1 und R²-Schwelle; späte Ausreißer → `uncertain`, mittlere → vorsichtige Schätzung oder `uncertain`).
+
+### 5.2 Schwellen, Anzeige und Formulierungen
+
+- **Schwellen:** mindestens 5 Samples im 30er-Fenster (keybr `hasData`) und 4 in der Phase (kleinste Verlangsamungsphase bei keybr); R² ≥ 0,5 (keybr); Stagnation unter 0,05 WPM/Lektion bzw. gleichem Tempo (unter der Rundungsgrenze der 0,1-WPM-Anzeige); Rückgang ab −0,05 WPM/Lektion; Horizont 50 Lektionen (keybr). Begründung in `docs/prognose.md`.
+- **Formulierungen:** sachlich, ermutigend, als Schätzung gekennzeichnet, z. B. „+0,3 WPM je Lektion“, „Voraussichtlich noch 26 Lektionen bis zum Zieltempo (Schätzung).“, „Für eine Schätzung gibt es noch nicht genug Daten.“, „Zieltempo erreicht – gut gemacht.“ Keine Zahl bei Stagnation/Rückgang/unsicherer Lage, kein negatives Vorzeichen, nie NaN/Infinity. Texte: `src/lib/forecastText.ts`.
+- **Anzeige:** Kasten „Lernrate · Schätzung“ in der Fokus-Karte der Lernübersicht (`TrainerOverview`, Datenbasis „N Lektionen · R² X %“) und kompakte Zeile je schwächster Taste auf `/statistik` (`StatisticsPage`, Datenbasis im Tooltip); Empty-State-Bullet ergänzt, Styles additiv.
+- **Datenbasis:** nur gültige gespeicherte Buchstabenproben; Zahlenlektionen liefern keine Buchstabenproben, ungültige Lektionen werden nicht gespeichert; eigene Texte, Wortlisten und Code zählen wie in Schritt 4. `docs/statistik-konzept.md` um Abschnitt 5a ergänzt.
+
+### 5.3 Tests, Prüflauf und Browserkontrolle
+
+- **Unit-Tests:** Neu `tests/keybr/forecast.test.ts` mit 17 Tests (u. a. `findSession`, keybr-Referenz, zu wenig Daten, Verbesserung, Stagnation, Verschlechterung, Ausreißer, ein Datenpunkt, Ziel erreicht/geändert, ungültige Werte, Zahlenmodus, endliche/nicht negative Werte, keine verbotenen Zeichen). `bun test`: **228 bestanden, 0 fehlgeschlagen, 61.735 `expect()`-Aufrufe, 20 Dateien** (1,49 s).
+- **E2E-Tests:** Neu `e2e/forecast.e2e.ts` mit 3 Tests (leere Daten, gefüllte Daten inkl. 390 px, Stagnation ohne Zahl). `bun run test:e2e`: **34 bestanden** (1,1 min), Exit 0. `bun run typecheck` und `bun run build`: Exit 0.
+- **Build:** Exit 0; Summe JS+CSS 698.690 B / gzip 229.756 B (+7.809 B / +2.316 B gzip gegenüber Schritt 4, +1,1 %); neuer gemeinsamer Prognose-Chunk 12,92 kB / gzip 4,78 kB.
+- **Browserkontrolle:** Screenshots lokal (nicht versioniert) unter `docs/verification/schritt-5-prognose/`: leer und gefüllt in Trainer und `/statistik` bei 1440 px, gefüllt bei 390 px; Konsole/`pageerror` leer, `scrollWidth − innerWidth` = 0. Sichtgeprüft: Texte, Umbruch, Kartenhöhen; keine menschliche Abnahme.
+- **CI:** <!-- CI_STEP5 -->wird nach dem Push ergänzt.
+
+**Nicht geprüft (als nicht geprüft gekennzeichnet):** Prognose ist eine Polynom-Extrapolation ohne Konfidenzintervall und ohne eigene robuste Ausreißer-Regression; Schwellen sind dokumentierte Heuristiken, keine statistische Garantie. Kein Browser außer Chromium, kein Screenreader, kein Mobilgerät, keine visuelle Abnahme durch Menschen; kein Live-Deploy für Schritt 5.
+
 ## Hinweise für die folgenden Schritte
 
 - **Schritt 2 (E2E + CI):** erledigt. Neue E2E-Tests gehören als `e2e/*.e2e.ts` mit dem `test`-Export aus `e2e/support.ts` dazu, damit die Konsolen-Prüfung greift.
 - **Schritt 3 (Tagesziel):** erledigt. `dailyGoal` (0–120 Minuten, Standard 10, 0 = Aus) ist additiv in Einstellungen, Export und Import; Tageswerte werden nicht gespeichert, sondern in `src/lib/statistics.ts` aus `results` berechnet.
 - **Schritt 4 (Übungsinhalte):** erledigt für Wortliste und Code. Inhalte liegen in `docs/content/*.json` mit Provenienz/Lizenz in den zugehörigen `.md`-Dateien; Änderungen an Inhalten brauchen `tests/keybr/practiceContent.test.ts` (Lizenz/Zeichenabdeckung/Hinweise) und bleiben lazy geladen. Inhalte nur aufnehmen, wenn Herkunft und Lizenz eindeutig AGPL-3.0-kompatibel sind; keine Buchtexte ohne geklärte Lizenz. Statistik-Entscheidung: Ergebnisse zählen, Fokus/Freischalten pausieren (Satz in der Oberfläche).
-- **Schritt 5 (Prognose):** Reine Berechnungsfunktionen in `src/lib/statistics.ts` ergänzen, mit Tests für zu wenig Daten, Ausreißer und Zeitzonen; Prognose nicht als Versprechen darstellen.
+- **Schritt 5 (Prognose):** erledigt. Reine Funktionen in `src/lib/keybr/learningrate.ts`/`learningsession.ts`, eingebunden in `src/lib/statistics.ts` (`LetterProgress.forecast`); Texte in `src/lib/forecastText.ts`; Schwellen und Abweichungen in `docs/prognose.md`. Prognose bleibt Schätzung, nie NaN/Infinity/negativ; neue Statusfälle dort ergänzen und in `tests/keybr/forecast.test.ts` sowie `e2e/forecast.e2e.ts` prüfen.
 - **Schritt 6 (Release 1.1.0):** Erst starten, wenn 2–5 abgeschlossen oder ausdrücklich aus dem Umfang genommen sind. Vor Tag und Release: vollständiger Prüflauf, Version in `package.json`, README/Status/Roadmap aktualisieren, Production-Deploy und Live-Kurzprüfung.
 
 ## Offene Punkte
 
-- **Schritt 1–4:** Keine funktionalen offenen Punkte. Bewusst nicht geprüft bzw. nicht umgesetzt: Buchinhalte/`BooksLesson` (keine Buchtexte), Live-Deploy-Prüfung für Schritt 4, Fehlerfall mit CI-Artefakt-Upload, Pull-Request-Trigger, weitere Browser, Screenreader, visuelle Abnahme durch Menschen.
+- **Schritt 1–5:** Keine funktionalen offenen Punkte. Bewusst nicht geprüft bzw. nicht umgesetzt: Buchinhalte/`BooksLesson` (keine Buchtexte), Live-Deploy-Prüfung für die Schritte 4 und 5, Fehlerfall mit CI-Artefakt-Upload, Pull-Request-Trigger, weitere Browser, Screenreader, visuelle Abnahme durch Menschen.
 - **Betrieb:** Die frühere Site `vokabla-wr3l68.freebuff.site` aus einem anderen Chat bleibt als ältere öffentliche Kopie bestehen; sie trägt ein `GITHUB_TOKEN`-Secret und wurde nicht angefasst. Zuständigkeit dafür liegt beim anderen Chat.
-- **Fachliche Restlücken:** Buchinhalte (F13-Rest), Prognose (F10); außerdem F14-Rest (Dead Keys, IME, Einfügen). Wortlisten und Code-Snippets sind umgesetzt.
+- **Fachliche Restlücken:** Buchinhalte (F13-Rest); außerdem F14-Rest (Dead Keys, IME, Einfügen). Wortlisten, Code-Snippets und Prognose (F10) sind umgesetzt.
 - **Lizenz der Farbpaletten (omarchy.org):** vor kommerzieller Nutzung klären; keine Rechtsberatung.
 - **Werkzeuge:** E2E-Tests (`bun run test:e2e`, Playwright/Chromium) und CI (`.github/workflows/ci.yml`) sind eingerichtet; eine Lint-/Format-Konfiguration gibt es weiterhin nicht.

@@ -129,6 +129,7 @@ export function Trainer({ progress, onProgressChange, onActiveChange, className 
         activeMode={session.activeMode}
         recoverKeys={session.settings.recoverKeys}
         targetWpm={session.targetWpm}
+        targetSpeed={session.settings.targetSpeed}
       />
 
       <TrainerSettings

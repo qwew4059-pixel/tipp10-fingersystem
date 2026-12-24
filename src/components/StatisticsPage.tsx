@@ -10,6 +10,7 @@ import {
   type TodayGoal as TodayGoalState,
 } from '../lib/statistics'
 import { cpmToWpm, type KeybrProgress } from '../lib/progressStore'
+import { formatForecast } from '../lib/forecastText'
 import { barPercent, plural } from '../lib/format'
 import { KEYBOARD_LAYOUT_LABELS } from '../lib/layouts'
 import { HistoryChartCard } from './StatisticsCharts'
@@ -94,6 +95,10 @@ function EmptyState({ today }: { today: TodayGoalState }) {
               <CheckIcon size={15} />
               Deine schwächsten Tasten und der Stand deiner Freischaltungen
             </li>
+            <li>
+              <CheckIcon size={15} />
+              Lernrate und Prognose je Fokus-Buchstabe, sobald genug Daten da sind
+            </li>
           </ul>
           <a className="btn btn--primary btn--lg stats-empty-action" href="/trainer">
             <PlayIcon size={16} />
@@ -153,7 +158,7 @@ function WeakKeysPanel({ weakestKeys }: { weakestKeys: readonly LetterProgress[]
     <StatsPanel
       title="Schwächste Tasten"
       badge={`${weakestKeys.length} gemessen`}
-      note="Sortiert nach geringster Stärke, bei Gleichstand nach höherer Fehlerquote."
+      note="Sortiert nach geringster Stärke, bei Gleichstand nach höherer Fehlerquote. Lernrate und Prognose sind Schätzungen aus deinen letzten Lektionen."
     >
       {weakestKeys.length === 0 ? (
         <p className="stats-panel-empty">
@@ -162,26 +167,34 @@ function WeakKeysPanel({ weakestKeys }: { weakestKeys: readonly LetterProgress[]
         </p>
       ) : (
         <ol className="stats-weak-list">
-          {weakestKeys.map((letter, index) => (
-            <li className="stats-weak-row" key={letter.codePoint}>
-              <span className="stats-weak-rank" aria-hidden="true">
-                {String(index + 1).padStart(2, '0')}
-              </span>
-              <kbd className="stats-weak-key">{letter.label}</kbd>
-              <div className="stats-weak-main">
-                <span className="bar" aria-hidden="true">
-                  <span style={{ width: `${barPercent(letter.strength)}%` }} />
+          {weakestKeys.map((letter, index) => {
+            const forecast = formatForecast(letter.forecast)
+            return (
+              <li className="stats-weak-row" key={letter.codePoint}>
+                <span className="stats-weak-rank" aria-hidden="true">
+                  {String(index + 1).padStart(2, '0')}
                 </span>
-                <span className="stats-weak-meta">
-                  Stärke {letter.strength != null ? formatPercent(letter.strength, 0) : '–'}
+                <kbd className="stats-weak-key">{letter.label}</kbd>
+                <div className="stats-weak-main">
+                  <span className="bar" aria-hidden="true">
+                    <span style={{ width: `${barPercent(letter.strength)}%` }} />
+                  </span>
+                  <span className="stats-weak-meta">
+                    Stärke {letter.strength != null ? formatPercent(letter.strength, 0) : '–'}
+                  </span>
+                </div>
+                <span className="stats-weak-error">
+                  <span>Fehlerquote</span>
+                  <strong>
+                    {letter.errorRate != null ? formatPercent(letter.errorRate, 1) : '–'}
+                  </strong>
                 </span>
-              </div>
-              <span className="stats-weak-error">
-                <span>Fehlerquote</span>
-                <strong>{letter.errorRate != null ? formatPercent(letter.errorRate, 1) : '–'}</strong>
-              </span>
-            </li>
-          ))}
+                <p className="stats-weak-forecast" title={forecast.basis ?? undefined}>
+                  {forecast.compact}
+                </p>
+              </li>
+            )
+          })}
         </ol>
       )}
     </StatsPanel>
@@ -393,7 +406,9 @@ export function StatisticsPage({ progress }: { progress: KeybrProgress }) {
                 </h2>
                 <p className="stats-section-desc">
                   Was als Nächstes dran ist: die Tasten mit der geringsten Stärke und der Stand
-                  deines Alphabets im adaptiven Lernpfad.
+                  deines Alphabets im adaptiven Lernpfad. Für die schwächsten Tasten – deine
+                  Fokus-Buchstaben – siehst du eine geschätzte Lernrate und, wenn die Daten es
+                  tragen, eine geschätzte Zahl an Lektionen bis zum Zieltempo.
                 </p>
               </div>
               <div className="stats-split">

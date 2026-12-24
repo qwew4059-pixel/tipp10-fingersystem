@@ -68,6 +68,14 @@ Leere Daten liefern `null` für Tempo/Genauigkeit und `0` für Zähler; die Seit
 - **Schwächste Tasten:** höchstens fünf gemessene Buchstaben, sortiert nach geringster Stärke, bei Gleichstand nach höchster Fehlerquote. Nicht gemessene Buchstaben erscheinen nicht in der Liste; eine leere Liste wird erklärt.
 - **Freischaltungen:** `LessonKeys.findIncludedKeys()` und `findExcludedKeys()` aus demselben adaptiven Plan; Anzeige als aktive und noch gesperrte Tasten sowie als Fortschrittsbalken. Im Modus „Eigener Text“ oder „Zahlen“ wird die Anzeige nicht künstlich auf „alle aktiv“ bzw. Ziffern umgestellt.
 
+## 5a. Lernrate und Prognose (Schritt 5, additiv)
+
+- Jede `LetterProgress` trägt zusätzlich `forecast` aus `analyzeLearningRate(keyStats.samples, target.targetSpeed)` (Port von keybrs `LearningRate`/`findSession`, Details und Abweichungen in [`docs/prognose.md`](prognose.md)).
+- Eingaben sind die bis zu 30 neuesten Samples des Buchstabens, die aktuelle Lernphase (Pause > 1 h oder Verlangsamung mit mindestens vier Folgesamples), die Tippzeit-Glättung α = 0,1 und das Zieltempo aus den Einstellungen. Die Prognose wird bei jeder Berechnung frisch erzeugt und nicht gespeichert.
+- Schwellen: mindestens 5 Samples im Fenster und 4 in der Phase, R² ≥ 0,5, Stagnation unter 0,05 WPM/Lektion, Prognose-Horizont 50 Lektionen. Status: `insufficient`, `uncertain`, `stagnant`, `declining`, `reached`, `projected`, `beyond_horizon`; alle Zahlen sind null oder endlich und nicht negativ.
+- Anzeige: Kasten „Lernrate · Schätzung“ in der Karte „Im Fokus“ der Lernübersicht und kompakte Prognosezeile je Zeile unter „Schwächste Tasten“ auf `/statistik`; Formulierungen und Tests stehen in `docs/prognose.md`.
+- Zahlenlektionen liefern keine Buchstabenproben und verändern die Prognose nicht; ungültige Lektionen werden nicht gespeichert. Eigene Texte, Wortlisten und Code zählen wie in Schritt 4 zur Buchstabenstatistik.
+
 ## 6. Seite, Navigation und Darstellung
 
 - Neue Route `/statistik` in `src/lib/router.ts`, Seitentitel in `App.tsx`, `StatisticsPage` im Seiten-Switch.

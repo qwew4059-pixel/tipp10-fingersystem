@@ -2,8 +2,10 @@ import {
   DAILY_GOAL_DEFAULT_MINUTES,
   DAILY_GOAL_MAX_MINUTES,
   DAILY_GOAL_MIN_MINUTES,
+  analyzeLearningRate,
   makeSummaryStats,
   Target,
+  type LearningRateResult,
 } from './keybr'
 import { makeLessonStats, prepareLesson } from './keybrProgress'
 import {
@@ -103,6 +105,8 @@ export type LetterProgress = {
   hits: number
   misses: number
   timeToType: number | null
+  /** Learning rate and lessons-to-target forecast for this letter. */
+  forecast: LearningRateResult
 }
 
 export type UnlockSummary = {
@@ -474,6 +478,7 @@ export function computeLetterProgress(progress: KeybrProgress): LetterProgress[]
         hits: countsForLetter.hits,
         misses: countsForLetter.misses,
         timeToType,
+        forecast: analyzeLearningRate(keyStats.samples, target.targetSpeed),
       }
     })
     .sort((a, b) => a.label.localeCompare(b.label, 'de'))

@@ -1,0 +1,55 @@
+/* Additive Styles für Lernrate und Prognose (Schritt 5). */
+
+.learning-forecast {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 7px 8px;
+  border: 1px solid var(--t-line);
+  background: var(--t-bg);
+}
+
+.learning-forecast-label {
+  color: var(--t-text-muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.35;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.learning-forecast-rate {
+  color: var(--t-text);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.learning-forecast-estimate {
+  color: var(--t-text-secondary);
+  font-size: 12px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+.learning-forecast-basis {
+  color: var(--t-text-muted);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.stats-weak-forecast {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-top: 1px;
+  color: var(--t-text-secondary);
+  font-size: 11.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}

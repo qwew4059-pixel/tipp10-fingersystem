@@ -1,6 +1,7 @@
 import { memo, type ReactNode } from 'react'
 import { confidenceWidth, formatConfidence } from '../../lib/format'
-import type { LessonMode, LessonKeys } from '../../lib/keybr'
+import { analyzeLearningRate, type LessonMode, type LessonKeys } from '../../lib/keybr'
+import { formatForecast } from '../../lib/forecastText'
 import { formatKeyLabel } from '../TypingKeyboard'
 import { confidenceFor } from '../../lib/trainerLogic'
 
@@ -9,6 +10,8 @@ type TrainerOverviewProps = {
   activeMode: LessonMode
   recoverKeys: boolean
   targetWpm: number
+  /** Exact target speed in characters per minute for the forecast. */
+  targetSpeed: number
 }
 
 type LearningCardProps = {
@@ -36,6 +39,7 @@ export const TrainerOverview = memo(function TrainerOverview({
   activeMode,
   recoverKeys,
   targetWpm,
+  targetSpeed,
 }: TrainerOverviewProps) {
   const allKeys = [...currentKeys]
   const included = allKeys.filter((key) => key.isIncluded)
@@ -55,6 +59,9 @@ export const TrainerOverview = memo(function TrainerOverview({
     focusConfidence == null
       ? 'Noch keine Messung'
       : `${formatConfidence(focusConfidence)} Sicherheit`
+  const focusForecast = focusKey
+    ? formatForecast(analyzeLearningRate(focusKey.samples, targetSpeed))
+    : null
 
   return (
     <section className="learning-overview" aria-label="Lernübersicht">
@@ -78,6 +85,19 @@ export const TrainerOverview = memo(function TrainerOverview({
                   <span className="learning-card-note">Zieltempo: {targetWpm} WPM</span>
                 </span>
               </div>
+
+              {focusForecast && (
+                <div className="learning-forecast" aria-label="Lernrate und Prognose (Schätzung)">
+                  <span className="learning-forecast-label">Lernrate · Schätzung</span>
+                  {focusForecast.rate && (
+                    <span className="learning-forecast-rate">{focusForecast.rate}</span>
+                  )}
+                  <span className="learning-forecast-estimate">{focusForecast.estimate}</span>
+                  {focusForecast.basis && (
+                    <span className="learning-forecast-basis">{focusForecast.basis}</span>
+                  )}
+                </div>
+              )}
 
               <p className="learning-card-note">
                 Jedes Wort der Lektion enthält <kbd>{focusLabel}</kbd>.
