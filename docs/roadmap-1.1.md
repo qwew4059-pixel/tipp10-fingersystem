@@ -18,7 +18,7 @@
 | Nr. | Schritt | Inhalt | Status |
 | --- | --- | --- | --- |
 | 1 | Deploy 1.0.0 | `.gitignore` prüfen und committen; `typecheck`, `test`, `build` frisch aus dem Commit; Veröffentlichung als Production-Site über Freebuff; Live-Prüfung unter der öffentlichen URL (9 Routen direkt und neu laden, Lektion abschließen, Theme wechseln, Footer-Quellcodelink, Abgleich mit dem öffentlichen Quellcode). | **erledigt** (24.12.2026) |
-| 2 | E2E + CI | Playwright-E2E-Tests für die Kernabläufe (Routen direkt und neu laden, Lektion abschließen, Theme, Statistik, Export/Import) und GitHub-Actions-CI für `typecheck`, `test`, `build`, E2E. Setzt eine ausdrückliche Entscheidung für das Paket Playwright voraus. | offen |
+| 2 | E2E + CI | Playwright-E2E-Tests für die Kernabläufe (Routen direkt und neu laden, Lektion abschließen, Theme, Statistik, Export/Import) und GitHub-Actions-CI für `typecheck`, `test`, `build`, E2E. Setzt eine ausdrückliche Entscheidung für das Paket Playwright voraus. | **erledigt** (24.12.2026) |
 | 3 | Tagesziel | F9-Rest: Tagesziel (`dailyGoal`) als Einstellung, Tageswerte (`DailyStatsMap`/`Today`), Anzeige in Trainer und Statistik, Export/Import rückwärtskompatibel. Bestehende Profile (`tipp10-keybr-v2`, Version 2) müssen lesbar bleiben. | offen |
 | 4 | Übungsinhalte | F13-Rest: Wortlisten-Modus (`WordListLesson`), Code-Schnipsel (`CodeLesson`) und geprüfte Buchinhalte (`BooksLesson`); nur mit belegten Inhalten und geklärten Lizenzangaben. | offen |
 | 5 | Prognose | F10: Lernrate (`LearningRate`, `findSession`) und Tempo-Prognose aus der gespeicherten Historie, in der Statistik nachvollziehbar und mit Unsicherheit dargestellt. | offen |
@@ -61,9 +61,32 @@ Alle Prüfungen liefen im Browser (Playwright) gegen <https://tipp10-fingersyste
 
 **Nicht geprüft (als nicht geprüft gekennzeichnet):** keine visuelle Screenshot-Abnahme, kein echter Screenreader, kein zweiter Browser und kein echtes Mobilgerät, kein Offline-/PWA-Verhalten, keine Ladezeit-/Performance-Messung der Live-Seite. Die bestehende Site `vokabla-wr3l68.freebuff.site` (anderer Chat, Stand 22.12.2026) wurde nicht verändert und nicht geprüft.
 
+## Schritt 2 – E2E + CI: Ergebnis
+
+### 2.1 Aufgabe und Ablauf
+
+- **Neue Abhängigkeit:** nur `@playwright/test` (`^1.66.1`) als Dev-Abhängigkeit in `package.json` und `bun.lock`; Browser nur Chromium (Playwright 1.66.1). Kein weiteres Paket, keine Änderung am App-Code und keine Änderung am Speicherformat im Browser.
+- **E2E-Aufbau:** `playwright.config.ts` startet den Production-Build über `bun run build && bun run preview` auf `http://127.0.0.1:4173`; Reporter `list` und `html` in `playwright-report/`, Trace und Screenshot nur bei Fehler, `retries: 0`, in CI 2 Worker. Die Tests liegen als `e2e/*.e2e.ts` vor, damit `bun test` sie nicht einsammelt; Skript `bun run test:e2e`.
+  - `e2e/routes.e2e.ts`: 18 Tests – alle 9 Routen per Direktaufruf (Status 200, Titel, `h1`, kein Ladezustand) und nach Neuladen; zusätzlich alle 9 Routen bei 390 px Breite ohne horizontalen Überlauf.
+  - `e2e/theme.e2e.ts`: 1 Test – Theme-Picker (Rosé Pine), Neuladen, `T`-Kürzel und Persistenz in `localStorage`.
+  - `e2e/trainer.e2e.ts`: 6 Tests – Lektion abschließen mit Folgelektion, Freischaltung „H“, Profil und Neuladen; Fehlerkorrektur mit Backspace (Standard und „Cursor bei Fehler anhalten“ aus); `Esc` und `Ctrl+→`; eigener Text (Filter, Abschluss, Rückkehr zu Adaptiv); Layoutwechsel US QWERTY und zurück mit Neuladen; Export als Download und Import mit Zusammenführen.
+  - `e2e/support.ts`: Auto-Fixture `consoleGuard` prüft in jedem Test `console.error` und `pageerror`; jeder Eintrag lässt den Test fehlschlagen. Die Helfer warten auf sichtbare Zustände und verwenden Rollen- und Text-Selektoren, keine festen Pausen.
+- **Stabilität und Ergebnisse:** Getippt wird mit 50 ms pro Zeichen; die Ergebnisprüfung verwirft Proben unter 40 ms (die App arbeitet wie vorgesehen, kein App-Fehler). In der ersten Fassung waren drei Testannahmen falsch und wurden an das tatsächliche Verhalten angepasst (das Textfeld bleibt nach dem Start sichtbar und verliert nur den Fokus; `toContainText` mit Liste prüft je Element, ersetzt durch `arrayContaining`; Tipptempo). Kein Test wurde abgeschwächt; eine Änderung im App-Code war nicht nötig.
+  - `bun run typecheck`: Exit 0.
+  - `bun test`: 180 bestanden, 0 fehlgeschlagen, 35.069 `expect()`-Aufrufe, 17 Dateien.
+  - `bun run build`: Exit 0, 28 Dateien, Entry `index-gjgsATpk.js` 374,19 kB.
+  - `bun run test:e2e` dreimal hintereinander: Lauf 1 25 bestanden (50,3 s), Lauf 2 25 bestanden (53,6 s), Lauf 3 25 bestanden (50,9 s); alle Exit 0.
+- **Lokale Umgebung:** Auf dem Cloud-Rechner fehlten Chromium-Systembibliotheken und Fontconfig; für die lokalen Läufe wurden sie ohne Systemänderung in `/tmp` bereitgestellt (`LD_LIBRARY_PATH`, `FONTCONFIG_FILE`). Repo und CI sind davon unberührt; in CI installiert `bunx playwright install --with-deps chromium` die Systempakete.
+- **GitHub Actions:** `.github/workflows/ci.yml` (Name „CI“, Job „Typecheck, Tests, Build und E2E“, `ubuntu-latest`, Bun 1.3.14, `timeout-minutes: 20`, `permissions: contents: read`) läuft bei `push` und `pull_request`. Schritte: `bun install --frozen-lockfile`, `typecheck`, `bun test`, `build`, `bunx playwright install --with-deps chromium`, `bun run test:e2e`; bei Fehlern lädt `actions/upload-artifact@v4` den Report `playwright-report/` als Artefakt `playwright-report` (14 Tage, `if-no-files-found: ignore`).
+  - Erster CI-Lauf auf GitHub (Commit `86eacc5`): **success**, alle Schritte grün: <https://github.com/qwew4059-pixel/tipp10-fingersystem/actions/runs/51567597651>. Dieser Lauf installierte die Abhängigkeiten noch mit `bun install` ohne Frozen-Flag, weil das Lockfile zuerst nachgezogen werden musste.
+  - `bun.lock` wurde auf `main` durch einen einmaligen Workflow-Lauf mit Bun 1.3.14 synchronisiert (Commit `320d3da`; der Blob ist identisch mit dem lokalen Lockfile). Danach wurde der Hilfs-Workflow entfernt und `bun install --frozen-lockfile` wieder in die CI gesetzt. Der abschließende Doku-Commit enthält die finale CI-Fassung; sein Lauf steht unter <https://github.com/qwew4059-pixel/tipp10-fingersystem/actions/workflows/ci.yml>.
+- **Doku:** README um `bun run test:e2e`, Chromium-Hinweis, Projektstruktur (`e2e/`, `playwright.config.ts`, `.github/workflows/`) und E2E-Beschreibung ergänzt; `.gitignore` ignoriert `playwright-report/`, `test-results/`, `blob-report/` und `playwright/.cache/`.
+
+**Nicht geprüft (als nicht geprüft gekennzeichnet):** kein CI-Lauf mit absichtlich fehlschlagendem Test (der Artefakt-Upload ist daher nur konfiguriert, nicht auf GitHub beobachtet), kein Pull-Request-Lauf auf GitHub (Trigger nur konfiguriert), kein zweiter Browser (nur Chromium), kein E2E-Lauf gegen die öffentliche Live-Seite, keine visuelle Abnahme und kein echter Screenreader.
+
 ## Hinweise für die folgenden Schritte
 
-- **Schritt 2 (E2E + CI):** Playwright ist ein neues Paket und braucht vor der Installation eine ausdrückliche Erlaubnis. Ein GitHub-Actions-Workflow ist eine neue Datei im Repo; das Anlegen über die GitHub-Integration ist erlaubt, Force-Push nicht. Ohne CI bleibt der Prüflauf lokal (`typecheck`, `test`, `build`).
+- **Schritt 2 (E2E + CI):** erledigt. Der Workflow `.github/workflows/ci.yml` läuft bei Push und Pull Request. Neue E2E-Tests gehören als `e2e/*.e2e.ts` mit dem `test`-Export aus `e2e/support.ts` dazu, damit die Konsolen-Prüfung greift.
 - **Schritt 3 (Tagesziel):** Neues Feld in `Settings` und im Export/Import nur additiv ergänzen; alte Profile und alte Exportdateien (Version 2 ohne `dailyGoal`) müssen mit Defaults laden. Keine Änderung an bestehenden Schlüsseln oder Bedeutungen in `tipp10-keybr-v2`.
 - **Schritt 4 (Übungsinhalte):** Inhalte (Wortlisten, Code-Schnipsel, Buchtexte) nur aufnehmen, wenn Herkunft und Lizenz geklärt sind; sonst stoppen und berichten. Keine neuen Layouts ohne geprüfte Tastendaten.
 - **Schritt 5 (Prognose):** Reine Berechnungsfunktionen in `src/lib/statistics.ts` ergänzen, mit Tests für zu wenig Daten, Ausreißer und Zeitzonen; Prognose nicht als Versprechen darstellen.
@@ -72,7 +95,8 @@ Alle Prüfungen liefen im Browser (Playwright) gegen <https://tipp10-fingersyste
 ## Offene Punkte
 
 - **Schritt 1:** Keine. Live-Seite ist veröffentlicht und geprüft. Offen bleiben nur die bewusst nicht geprüften Punkte oben (visuelle Abnahme, Screenreader, zweiter Browser, Mobilgerät, Offline, Performance).
+- **Schritt 2:** Keine funktionalen offenen Punkte. Bewusst nicht geprüft: Fehlerfall mit Artefakt-Upload in einem echten CI-Lauf, Pull-Request-Trigger auf GitHub, weitere Browser.
 - **Betrieb:** Die frühere Site `vokabla-wr3l68.freebuff.site` aus einem anderen Chat bleibt als ältere öffentliche Kopie bestehen; sie trägt ein `GITHUB_TOKEN`-Secret und wurde nicht angefasst. Zuständigkeit dafür liegt beim anderen Chat.
 - **Fachliche Restlücken (Schritte 3–5):** Tagesziel (F9-Rest), Wortlisten/Code/Buchinhalte (F13-Rest), Prognose (F10); außerdem F14-Rest (Dead Keys, IME, Einfügen).
 - **Lizenz der Farbpaletten (omarchy.org):** vor kommerzieller Nutzung klären; keine Rechtsberatung.
-- **Werkzeuge:** Keine E2E-Tests, keine CI und keine Lint-/Format-Konfiguration im Repository (Schritt 2).
+- **Werkzeuge:** E2E-Tests (`bun run test:e2e`, Playwright/Chromium) und CI (`.github/workflows/ci.yml`) sind eingerichtet; eine Lint-/Format-Konfiguration gibt es weiterhin nicht.
