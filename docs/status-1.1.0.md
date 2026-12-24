@@ -33,9 +33,9 @@ Das Speicherformat bleibt Version 2; vorhandene Profile und Exporte aus 1.0.0 bl
 
 ## 4. Tag, GitHub Release und CI
 
-- **Tag:** `v1.1.0` auf `main`.
-- **GitHub Release:** <https://github.com/qwew4059-pixel/tipp10-fingersystem/releases/tag/v1.1.0>.
-- **CI:** Der Workflow `.github/workflows/ci.yml` lief auf dem Release-Commit erfolgreich; Ergebnis wird im Doku-Nachtrag verlinkt.
+- **Tag:** `v1.1.0` auf dem Release-Commit `b9525c1` auf `main`.
+- **GitHub Release:** <https://github.com/qwew4059-pixel/tipp10-fingersystem/releases/tag/v1.1.0> (veröffentlicht 24.12.2026 13:23 UTC, als Latest markiert).
+- **CI:** Der Workflow `.github/workflows/ci.yml` (`typecheck`, `test`, `build`, E2E) lief auf dem Release-Commit `b9525c1` erfolgreich; zwei Push-Läufe für Branch/Tag: <https://github.com/qwew4059-pixel/tipp10-fingersystem/actions/runs/51593888132> und <https://github.com/qwew4059-pixel/tipp10-fingersystem/actions/runs/51593888173>.
 - **GitHub-Übertragung:** Ausschließlich über die verbundene GitHub-Integration, Fast-Forward ohne Force-Push; der lokale Branch wurde auf den öffentlichen `main` gesetzt. `docs/verification/` bleibt lokal und nicht versioniert.
 
 ## 5. Nicht geprüft / Grenzen

@@ -58,8 +58,8 @@ Die ausführlichen Ergebnisse der Schritte 4 (Übungsinhalte) und 5 (Prognose) s
 ### 6.4 Tag, GitHub Release und CI
 
 - **GitHub-Stand:** Version, README, Roadmap und Archiv wurden über die verbundene GitHub-Integration als Fast-Forward auf `main` gespielt (kein Force-Push); danach wurde der lokale Branch auf denselben Stand gesetzt.
-- **Tag und Release:** Tag `v1.1.0` und GitHub Release `v1.1.0`: <https://github.com/qwew4059-pixel/tipp10-fingersystem/releases/tag/v1.1.0>.
-- **CI:** Der Workflow `.github/workflows/ci.yml` (`typecheck`, `test`, `build`, E2E) läuft auf dem Release-Commit; das Ergebnis wird im Doku-Nachtrag unten verlinkt.
+- **Tag und Release:** Tag `v1.1.0` auf dem Release-Commit `b9525c1` und GitHub Release `v1.1.0` (<https://github.com/qwew4059-pixel/tipp10-fingersystem/releases/tag/v1.1.0>, veröffentlicht 24.12.2026 13:23 UTC, als Latest markiert).
+- **CI:** Der Workflow `.github/workflows/ci.yml` (`typecheck`, `test`, `build`, E2E) lief auf dem Release-Commit `b9525c1` erfolgreich; zwei Push-Läufe für Branch/Tag: <https://github.com/qwew4059-pixel/tipp10-fingersystem/actions/runs/51593888132> und <https://github.com/qwew4059-pixel/tipp10-fingersystem/actions/runs/51593888173>. Der abschließende Doku-Commit durchläuft denselben Workflow.
 
 **Nicht geprüft (als nicht geprüft gekennzeichnet):** keine visuelle Abnahme der Live-Seite durch Menschen (nur Funktions-/Titel-/Überlaufprüfung per Playwright), kein zweiter Browser außer Chromium, kein echter Screenreader, kein echtes Mobilgerät, keine Ladezeit-/Performance-Messung der Live-Seite, kein Offline-/PWA-Verhalten, keine Buchinhalte/`BooksLesson` (keine Buchtexte), F14-Rest (Dead Keys, IME, Einfügen) weiter offen. Die frühere Site `vokabla-wr3l68.freebuff.site` (anderer Chat) wurde nicht verändert.
 
