@@ -4,8 +4,12 @@ Ein adaptiver Zehn-Finger-Trainer im Look von Omarchy: 22 Themes, Pixel-Wordmark
 animiertes Pixel-Feld und ein Lernalgorithmus, der deine Schwächen findet.
 Kein Konto, kein Backend – der Fortschritt bleibt lokal im Browser (`localStorage`).
 
-**Status:** Version 1.0.0 (Dezember 2026). 228 Unit-Tests, 34 E2E-Tests, Typprüfung und Build sind grün;
+**Status:** Version 1.1.0 (Dezember 2026). 228 Unit-Tests, 34 E2E-Tests, Typprüfung und Build sind grün;
 Details und bekannte Grenzen stehen im [Abschlussbericht](docs/final-report.md).
+
+**Neu in 1.1.0:** E2E-Tests und GitHub-Actions-CI, Tagesziel, Wortlisten- und Code-Modus mit
+eigenen Inhalten unter AGPL-3.0 sowie Lernrate und Tempo-Prognose je Fokus-Buchstabe
+(Roadmap: [docs/roadmap-1.1.md](docs/roadmap-1.1.md), Status: [docs/status-1.1.0.md](docs/status-1.1.0.md)).
 
 **Repository:** [github.com/qwew4059-pixel/tipp10-fingersystem](https://github.com/qwew4059-pixel/tipp10-fingersystem)
 (öffentlich, AGPL-3.0).
