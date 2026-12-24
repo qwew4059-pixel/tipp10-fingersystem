@@ -28,15 +28,15 @@
 
 ### 1.1 Aufgabe und Ablauf
 
-- **`.gitignore` (Aufgabe 1):** Die offene Zeile `/freebuff-publish/freebuff-sites-build/` wurde geprüft: Sie ignoriert nur den lokalen Build-Ordner der Freebuff-Veröffentlichung (keine Secrets, kein Quellcode). Committet als `0d35443` (`chore: ignore freebuff publish build output`), ohne Änderung an der Remote-Konfiguration (`origin` bleibt unverändert auf dem fremden Repo `vokabla`; dorthin wurde nicht gepusht).
-- **Prüflauf (Aufgabe 2), frisch aus `0d35443`:** Abhängigkeiten aus `bun.lock` installiert, `dist/` vor dem Build gelöscht. Kein alter Build-Ordner verwendet.
+- **`.gitignore` (Aufgabe 1):** Die offene Zeile `/freebuff-publish/freebuff-sites-build/` wurde geprüft: Sie ignoriert nur den lokalen Build-Ordner der Freebuff-Veröffentlichung (keine Secrets, kein Quellcode). Committet (zusammen mit dieser Roadmap als Doku-Commit auf `main`), ohne Änderung an der Remote-Konfiguration (`origin` bleibt unverändert auf dem fremden Repo `vokabla`; dorthin wurde nicht gepusht).
+- **Prüflauf (Aufgabe 2), frisch aus dem Build-Stand:** Abhängigkeiten aus `bun.lock` installiert, `dist/` vor dem Build gelöscht. Kein alter Build-Ordner verwendet.
   - `bun run typecheck`: Exit 0, keine Meldungen.
   - `bun test`: Exit 0, 180 bestanden, 0 fehlgeschlagen, 35.069 `expect()`-Aufrufe, 17 Dateien (2,01 s).
   - `bun run build`: Exit 0, 118 Module, 1,85 s, keine Warnung; 28 Dateien in `dist/` (Index 3,36 kB; Entry `index-gjgsATpk.js` 374,19 kB / gzip 124,95 kB; CSS `index-BjIOj6rk.css` 76,77 kB / gzip 15,12 kB; 16 JS-Chunks inkl. `keybrProgress-Cd_buDvR.js` 120,12 kB; 10 Schriftdateien).
 - **Veröffentlichung (Aufgabe 3):** Neue Freebuff-Site „TIPP10 Fingersystem-Trainer“ (`2f637357-1796-4e73-b1cf-8b9594851a62`) über Freebuff Sites (Cloudflare Workers, statische Assets mit SPA-Fallback). Neuanlage war nötig, weil die bestehende Site `vokabla-wr3l68.freebuff.site` aus einem anderen Chat stammt und nicht angefasst wurde. Deploy-Quelle war ein frisch aus `dist/` gebautes Paket im ignorierten Ordner `freebuff-publish/freebuff-sites-build/`. Kein Force-Push, kein Upload zu Drittdiensten.
   - **Production-URL:** <https://tipp10-fingersystem-trainer-fae9ug.freebuff.site>
   - **Deploy/Veröffentlichung:** Production-Deploy 24.12.2026 09:52:16 UTC, veröffentlicht 09:52:22 UTC; `sites inspect`: `published: true`, keine Bindings/Secrets, keine Speicher-Bindings. Die Preview-Umgebung wurde für den Vorabtest 09:51 UTC deployed und 09:53 UTC wieder unveröffentlicht; öffentlich ist nur Production.
-- **GitHub-Abgleich:** Der Doku-Stand (`.gitignore`, diese Roadmap) wurde über die verbundene GitHub-Integration als Fast-Forward auf `main` gespielt (kein Force-Push); danach wurde der lokale Branch auf denselben Stand gesetzt. Tag `v1.0.0` zeigt unverändert auf `4147295`.
+- **GitHub-Abgleich:** Der Doku-Stand (`.gitignore`, diese Roadmap) wurde über die verbundene GitHub-Integration als Fast-Forward auf `main` gespielt (kein Force-Push); danach wurde der lokale Branch auf denselben Stand gesetzt. Der öffentliche `main` enthält denselben Code wie `4147295` (Tag `v1.0.0`) und zusätzlich nur die Doku-Änderungen; Tag `v1.0.0` zeigt unverändert auf `4147295`.
 
 ### 1.2 Live-Prüfungen unter der öffentlichen URL (Aufgabe 4)
 
