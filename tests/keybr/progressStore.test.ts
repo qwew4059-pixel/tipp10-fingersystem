@@ -345,6 +345,79 @@ describe('progressStore: merge and replace', () => {
   })
 })
 
+describe('progressStore: dailyGoal compatibility', () => {
+  test('defaults to 10 minutes, clamps values and preserves 0 (off)', () => {
+    expect(makeSettings().dailyGoal).toBe(10)
+    expect(createProgress().settings.dailyGoal).toBe(10)
+    expect(makeSettings({ dailyGoal: 25 }).dailyGoal).toBe(25)
+    expect(makeSettings({ dailyGoal: 0 }).dailyGoal).toBe(0)
+    expect(makeSettings({ dailyGoal: 999 }).dailyGoal).toBe(120)
+    expect(makeSettings({ dailyGoal: -10 }).dailyGoal).toBe(0)
+    expect(makeSettings({ dailyGoal: 12.6 }).dailyGoal).toBe(13)
+    expect(makeSettings({ dailyGoal: Number.NaN }).dailyGoal).toBe(10)
+    expect(
+      parseProgress(JSON.stringify({ version: 2, settings: { dailyGoal: 30 } })).settings.dailyGoal,
+    ).toBe(30)
+    expect(
+      parseProgress(JSON.stringify({ version: 2, settings: { dailyGoal: 0 } })).settings.dailyGoal,
+    ).toBe(0)
+    expect(
+      parseProgress(JSON.stringify({ version: 2, settings: { dailyGoal: 'viel' } })).settings
+        .dailyGoal,
+    ).toBe(10)
+  })
+
+  test('old profiles and old version 2 export files without dailyGoal load the default', () => {
+    const current = updateSettings(profile(), { dailyGoal: 25 })
+    const exported = JSON.parse(serializeProgressExport(current, now)) as {
+      settings: Record<string, unknown>
+      [key: string]: unknown
+    }
+    delete exported.settings.dailyGoal
+    expect(exported.version).toBe(2)
+    expect(parseImport(JSON.stringify(exported)).settings.dailyGoal).toBe(10)
+
+    const rawProfile = JSON.parse(JSON.stringify(current)) as {
+      settings: Record<string, unknown>
+      [key: string]: unknown
+    }
+    delete rawProfile.settings.dailyGoal
+    expect(parseProgress(JSON.stringify(rawProfile)).settings.dailyGoal).toBe(10)
+
+    expect(
+      parseImport(JSON.stringify({ version: 1, settings: { targetSpeed: 200 } })).settings.dailyGoal,
+    ).toBe(10)
+  })
+
+  test('new exports include dailyGoal; import, merge and replace handle it', () => {
+    const current = updateSettings(profile(), { dailyGoal: 25 })
+    const exported = JSON.parse(serializeProgressExport(current, now)) as {
+      settings: Record<string, unknown>
+    }
+    expect(exported.settings.dailyGoal).toBe(25)
+
+    const imported = parseImport(JSON.stringify(exported))
+    expect(imported.settings.dailyGoal).toBe(25)
+    expect(applyImport(createProgress(), imported, 'replace').settings.dailyGoal).toBe(25)
+
+    const mergeBase = updateSettings(createProgress(), { dailyGoal: 5 })
+    expect(mergeProgress(mergeBase, imported).settings.dailyGoal).toBe(5)
+    expect(applyImport(mergeBase, imported, 'replace').settings.dailyGoal).toBe(25)
+  })
+
+  test('import rejects invalid dailyGoal values with a readable message', () => {
+    expect(
+      importError(JSON.stringify({ version: 2, settings: { dailyGoal: 'zehn' } })).message,
+    ).toContain('dailyGoal')
+    expect(
+      importError(JSON.stringify({ version: 2, settings: { dailyGoal: 10.5 } })).message,
+    ).toContain('dailyGoal')
+    expect(
+      importError(JSON.stringify({ version: 2, settings: { dailyGoal: null } })).message,
+    ).toContain('dailyGoal')
+  })
+})
+
 describe('progressStore: broken storage and quota errors', () => {
   test('starts with a valid default profile without localStorage', () => {
     expect(loadProgress(null)).toEqual(createProgress())

@@ -1,4 +1,10 @@
-import { makeSummaryStats, Target } from './keybr'
+import {
+  DAILY_GOAL_DEFAULT_MINUTES,
+  DAILY_GOAL_MAX_MINUTES,
+  DAILY_GOAL_MIN_MINUTES,
+  makeSummaryStats,
+  Target,
+} from './keybr'
 import { makeLessonStats, prepareLesson } from './keybrProgress'
 import {
   cpmToWpm,
@@ -22,6 +28,33 @@ export type StatisticsOptions = {
 export type HistoryOptions = StatisticsOptions & {
   /** Maximum number of points, newest last. */
   limit?: number
+}
+
+export type DailyStats = {
+  /** Calendar day (YYYY-MM-DD) in the selected time zone. */
+  day: string
+  /** Active typing time attributed to this day in milliseconds. */
+  timeMs: number
+  /** Lessons that ended on this day. */
+  lessons: number
+}
+
+export type DailyStatsMap = ReadonlyMap<string, DailyStats>
+
+export type TodayGoal = {
+  /** Local calendar day used for "today". */
+  day: string
+  timeMs: number
+  lessons: number
+  /** False when the daily goal is turned off (0 minutes). */
+  enabled: boolean
+  goalMinutes: number
+  goalMs: number
+  /** Fraction of the goal from 0 to 1, capped at 1. */
+  progress: number
+  reached: boolean
+  remainingMs: number
+  exceededMs: number
 }
 
 export type StreakStats = {
@@ -163,6 +196,168 @@ export function computeStreak(
   }
 
   return { current, longest, lastActiveDay }
+}
+
+const dayPartFormatters = new Map<string, Intl.DateTimeFormat>()
+
+function dayPartFormatter(timeZone: string): Intl.DateTimeFormat {
+  let formatter = dayPartFormatters.get(timeZone)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat('en-CA', {
+      timeZone,
+      hourCycle: 'h23',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    })
+    dayPartFormatters.set(timeZone, formatter)
+  }
+  return formatter
+}
+
+function normalizedTimeZone(timeZone?: string): string | undefined {
+  if (!timeZone) return undefined
+  try {
+    dayPartFormatter(timeZone).format(0)
+    return timeZone
+  } catch {
+    // Unknown time zone: fall back to the local calendar day.
+    return undefined
+  }
+}
+
+function timeZoneOffsetMs(timestamp: number, timeZone: string): number {
+  const parts = dayPartFormatter(timeZone).formatToParts(new Date(timestamp))
+  const pick = (type: string) => Number(parts.find((part) => part.type === type)?.value ?? 0)
+  const asUtc = Date.UTC(
+    pick('year'),
+    pick('month') - 1,
+    pick('day'),
+    pick('hour'),
+    pick('minute'),
+    pick('second'),
+  )
+  return asUtc - Math.floor(timestamp / 1000) * 1000
+}
+
+function addDays(dayKey: string, days: number): string {
+  const [year, month, day] = dayKey.split('-').map(Number)
+  const date = new Date(Date.UTC(year, month - 1, day + days))
+  return `${date.getUTCFullYear()}-${pad2(date.getUTCMonth() + 1)}-${pad2(date.getUTCDate())}`
+}
+
+/**
+ * First millisecond of a calendar day, either in the local time zone or in an
+ * IANA time zone. Handles DST days with 23 or 25 hours.
+ */
+function dayStartFor(dayKey: string, timeZone?: string): number {
+  const [year, month, day] = dayKey.split('-').map(Number)
+  const guess = Date.UTC(year, month - 1, day)
+  if (!timeZone) return new Date(year, month - 1, day).getTime()
+
+  let timestamp = guess
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const next = guess - timeZoneOffsetMs(timestamp, timeZone)
+    if (next === timestamp) break
+    timestamp = next
+  }
+  let guard = 0
+  while (guard < 96 && dayKeyFor(timestamp, timeZone) !== dayKey) {
+    timestamp += dayKeyFor(timestamp, timeZone) < dayKey ? 15 * 60_000 : -15 * 60_000
+    guard += 1
+  }
+  while (guard < 192 && dayKeyFor(timestamp - 60_000, timeZone) === dayKey) {
+    timestamp -= 60_000
+    guard += 1
+  }
+  while (guard < 288 && dayKeyFor(timestamp, timeZone) !== dayKey) {
+    timestamp += 60_000
+    guard += 1
+  }
+  return timestamp
+}
+
+/** Calendar days with active typing time and finished lessons from saved results. */
+export function computeDailyStats(
+  progress: KeybrProgress,
+  options: StatisticsOptions = {},
+): DailyStatsMap {
+  const timeZone = normalizedTimeZone(options.timeZone)
+  const byDay = new Map<string, { timeMs: number; lessons: number }>()
+  const touch = (day: string) => {
+    let entry = byDay.get(day)
+    if (!entry) {
+      entry = { timeMs: 0, lessons: 0 }
+      byDay.set(day, entry)
+    }
+    return entry
+  }
+
+  for (const stored of progress.results) {
+    const end = stored.timeStamp
+    const duration = Number.isFinite(stored.time) && stored.time > 0 ? stored.time : 0
+    const endDay = dayKeyFor(end, timeZone)
+    if (duration > 0) {
+      const start = end - duration
+      let day = dayKeyFor(start, timeZone)
+      let guard = 0
+      while (guard < 20_000) {
+        const segmentStart = Math.max(start, dayStartFor(day, timeZone))
+        const segmentEnd = Math.min(end, dayStartFor(addDays(day, 1), timeZone))
+        const overlap = Math.max(0, segmentEnd - segmentStart)
+        if (overlap > 0) touch(day).timeMs += overlap
+        if (day === endDay) break
+        day = addDays(day, 1)
+        guard += 1
+      }
+    }
+    // A lesson counts for the day on which it ended.
+    touch(endDay).lessons += 1
+  }
+
+  return new Map(
+    [...byDay.entries()]
+      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+      .map(([day, entry]) => [day, { day, ...entry }]),
+  )
+}
+
+/** Progress of today's active typing time against the saved daily goal. */
+export function computeToday(
+  progress: KeybrProgress,
+  options: StatisticsOptions = {},
+): TodayGoal {
+  const timeZone = normalizedTimeZone(options.timeZone)
+  const now = nowMs(options)
+  const day = dayKeyFor(now, timeZone)
+  const rawGoal = progress.settings?.dailyGoal
+  const goalMinutes = Number.isFinite(rawGoal)
+    ? Math.min(
+        DAILY_GOAL_MAX_MINUTES,
+        Math.max(DAILY_GOAL_MIN_MINUTES, Math.round(rawGoal as number)),
+      )
+    : DAILY_GOAL_DEFAULT_MINUTES
+  const enabled = goalMinutes > 0
+  const goalMs = enabled ? goalMinutes * 60_000 : 0
+  const todayStats = computeDailyStats(progress, { timeZone }).get(day)
+  const timeMs = todayStats?.timeMs ?? 0
+  const lessons = todayStats?.lessons ?? 0
+  const goalProgress = enabled && goalMs > 0 ? Math.min(1, Math.max(0, timeMs / goalMs)) : 0
+  return {
+    day,
+    timeMs,
+    lessons,
+    enabled,
+    goalMinutes,
+    goalMs,
+    progress: goalProgress,
+    reached: enabled && timeMs >= goalMs,
+    remainingMs: enabled ? Math.max(0, goalMs - timeMs) : 0,
+    exceededMs: enabled ? Math.max(0, timeMs - goalMs) : 0,
+  }
 }
 
 function orderedResults(stored: readonly StoredResult[]): StoredResult[] {
@@ -331,4 +526,10 @@ export function computeStatistics(
   }
 }
 
-export { formatInteger, formatNumber, formatPercent, formatPracticeTime } from './format'
+export {
+  formatGoalMinutes,
+  formatInteger,
+  formatNumber,
+  formatPercent,
+  formatPracticeTime,
+} from './format'

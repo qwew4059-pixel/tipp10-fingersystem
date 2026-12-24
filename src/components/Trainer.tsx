@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useMemo } from 'react'
 import { CHAPTERS, chapterForLetter } from '../lib/chapters'
 import {
   altGrNeeded,
@@ -6,6 +6,7 @@ import {
   keyForChar,
   shiftNeeded,
 } from '../lib/layouts'
+import { computeToday } from '../lib/statistics'
 import { charAtCodePoint } from '../lib/trainerLogic'
 import type { KeybrProgress } from '../lib/keybrProgress'
 import { TrainerFooter } from './trainer/TrainerFooter'
@@ -34,6 +35,7 @@ type TrainerProps = {
  */
 export function Trainer({ progress, onProgressChange, onActiveChange, className }: TrainerProps) {
   const session = useKeybrSession({ progress, onProgressChange, onActiveChange })
+  const today = useMemo(() => computeToday(progress), [progress])
 
   useTrainerShortcuts({
     beginLesson: session.beginLesson,
@@ -83,6 +85,7 @@ export function Trainer({ progress, onProgressChange, onActiveChange, className 
         chapter={chapter}
         modeTitle={modeTitle}
         metaFocus={metaFocus}
+        today={today}
         live={session.live}
         text={session.text}
         pos={session.pos}

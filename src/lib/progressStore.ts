@@ -168,6 +168,7 @@ function parseSettings(value: unknown): KeybrSettings {
   if (!isRecord(value)) return makeSettings()
   return makeSettings({
     targetSpeed: nonNegative(value.targetSpeed, DEFAULT_SETTINGS.targetSpeed),
+    dailyGoal: nonNegative(value.dailyGoal, DEFAULT_SETTINGS.dailyGoal),
     alphabetSize: nonNegative(value.alphabetSize, DEFAULT_SETTINGS.alphabetSize),
     recoverKeys: parseBoolean(value.recoverKeys, DEFAULT_SETTINGS.recoverKeys),
     naturalWords: parseBoolean(value.naturalWords, DEFAULT_SETTINGS.naturalWords),
@@ -374,7 +375,12 @@ const BOOLEAN_SETTING_KEYS = [
   'spaceSkipsWords',
 ] as const
 
-const INTEGER_SETTING_KEYS = ['durationSeconds', 'wordCount', 'characterCount'] as const
+const INTEGER_SETTING_KEYS = [
+  'dailyGoal',
+  'durationSeconds',
+  'wordCount',
+  'characterCount',
+] as const
 
 function validateImportSettings(value: Record<string, unknown>): void {
   for (const key of NUMERIC_SETTING_KEYS) {

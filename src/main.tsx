@@ -5,6 +5,7 @@ import App from './App'
 import { ErrorBoundary } from './components/ErrorBoundary'
 import { buildThemeCss, initTheme } from './themes'
 import './styles.css'
+import './styles-today-goal.css'
 
 // One source of truth: every theme's CSS custom properties come from themes.ts.
 const tokens = document.createElement('style')

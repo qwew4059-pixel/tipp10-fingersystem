@@ -41,6 +41,10 @@ const WORD_COUNT_MAX = 200
 const CHARACTER_COUNT_MIN = 20
 const CHARACTER_COUNT_MAX = 1000
 export const CUSTOM_TEXT_MAX_LENGTH = 10_000
+/** Daily goal in minutes of active typing time; 0 turns the goal off. */
+export const DAILY_GOAL_DEFAULT_MINUTES = 10
+export const DAILY_GOAL_MIN_MINUTES = 0
+export const DAILY_GOAL_MAX_MINUTES = 120
 
 export const LESSON_MODE_PRESETS = Object.freeze({
   durationSeconds: [15, 30, 60, 120] as const,
@@ -52,6 +56,8 @@ export const LESSON_MODE_PRESETS = Object.freeze({
 export type KeybrSettings = {
   /** Target speed in characters per minute. */
   targetSpeed: number
+  /** Daily goal in minutes of active typing time (0 = off). */
+  dailyGoal: number
   /** 0 = unlock letters as you go, 1 = force the full alphabet right away. */
   alphabetSize: number
   /** When true a weak key blocks new letters until it recovers. */
@@ -98,6 +104,7 @@ export type KeybrSettings = {
 
 export const DEFAULT_SETTINGS: Readonly<KeybrSettings> = Object.freeze({
   targetSpeed: 175,
+  dailyGoal: DAILY_GOAL_DEFAULT_MINUTES,
   alphabetSize: 0,
   recoverKeys: false,
   naturalWords: true,
@@ -137,6 +144,12 @@ export function makeSettings(overrides: Partial<KeybrSettings> = {}): KeybrSetti
   const merged = { ...DEFAULT_SETTINGS, ...overrides }
   return {
     targetSpeed: clamp(merged.targetSpeed, 75, 750),
+    dailyGoal: clampInteger(
+      merged.dailyGoal,
+      DAILY_GOAL_MIN_MINUTES,
+      DAILY_GOAL_MAX_MINUTES,
+      DAILY_GOAL_DEFAULT_MINUTES,
+    ),
     alphabetSize: clamp(merged.alphabetSize, 0, 1),
     recoverKeys: Boolean(merged.recoverKeys),
     naturalWords: Boolean(merged.naturalWords),

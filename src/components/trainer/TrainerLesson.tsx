@@ -2,7 +2,9 @@ import { memo, useMemo } from 'react'
 import { Attr, type Char } from '../../lib/keybr'
 import { formatClock } from '../../lib/format'
 import type { KeyboardLayout } from '../../lib/layouts'
+import type { TodayGoal } from '../../lib/statistics'
 import { BoltIcon, ClockIcon, TargetIcon } from '../Icons'
+import { TodayGoalCompact } from '../TodayGoal'
 import { TypingKeyboard, formatKeyLabel } from '../TypingKeyboard'
 import { TrainerResult } from './TrainerResult'
 import type {
@@ -17,6 +19,7 @@ type TrainerLessonProps = {
   chapter: { kicker: string; title: string }
   modeTitle: string | null
   metaFocus: FocusState
+  today: TodayGoal
   live: LiveStats
   text: string
   pos: number
@@ -73,6 +76,7 @@ export function TrainerLesson({
   chapter,
   modeTitle,
   metaFocus,
+  today,
   live,
   text,
   pos,
@@ -128,6 +132,8 @@ export function TrainerLesson({
       <div className="trainer-progress" aria-hidden="true">
         <span style={{ width: `${progressPercent}%` }} />
       </div>
+
+      <TodayGoalCompact today={today} />
 
       <div className="trainer-stats">
         <div className="trainer-stat">

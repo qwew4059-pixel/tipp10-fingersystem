@@ -1,5 +1,6 @@
 import { memo, type ChangeEvent } from 'react'
 import {
+  DAILY_GOAL_MAX_MINUTES,
   LESSON_MODE_LABELS,
   makeSettings,
   type KeybrSettings,
@@ -140,6 +141,15 @@ export const TrainerSettings = memo(function TrainerSettings({
             value={targetWpm}
             output={`${targetWpm} WPM`}
             onChange={(value) => onChangeSettings({ targetSpeed: wpmToCpm(value) })}
+          />
+          <RangeSetting
+            label="Tagesziel"
+            min={0}
+            max={DAILY_GOAL_MAX_MINUTES}
+            step={1}
+            value={settings.dailyGoal}
+            output={settings.dailyGoal > 0 ? `${settings.dailyGoal} Min.` : 'Aus'}
+            onChange={(value) => onChangeSettings({ dailyGoal: value })}
           />
           <RangeSetting
             label="Großschreibung"

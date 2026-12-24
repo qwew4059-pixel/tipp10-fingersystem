@@ -56,6 +56,13 @@ export function formatConfidence(confidence: number | null): string {
   return confidence == null ? 'neu' : formatWholePercent(confidence)
 }
 
+/** Active practice time in minutes for the daily goal, e.g. "6,5" or "12". */
+export function formatGoalMinutes(ms: number): string {
+  if (!Number.isFinite(ms) || ms <= 0) return '0'
+  const rounded = Math.round((ms / 60_000) * 10) / 10
+  return Number.isInteger(rounded) ? formatInteger(rounded) : formatNumber(rounded, 1)
+}
+
 /** Width in percent for a stats bar (0..100), clamped and rounded. */
 export function barPercent(value: number | null): number {
   if (value == null || !Number.isFinite(value)) return 0

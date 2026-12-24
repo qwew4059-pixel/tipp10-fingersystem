@@ -21,6 +21,7 @@ export function RangeSetting({ label, min, max, step, value, output, onChange }:
         max={max}
         step={step}
         value={value}
+        aria-label={label}
         onChange={(event) => onChange(Number(event.target.value))}
       />
       <output>{output}</output>

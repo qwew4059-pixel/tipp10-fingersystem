@@ -1,11 +1,13 @@
 import { useMemo, type ComponentType, type ReactNode } from 'react'
 import {
   computeStatistics,
+  computeToday,
   formatInteger,
   formatPercent,
   formatPracticeTime,
   HISTORY_LIMIT,
   type LetterProgress,
+  type TodayGoal as TodayGoalState,
 } from '../lib/statistics'
 import { cpmToWpm, type KeybrProgress } from '../lib/progressStore'
 import { barPercent, plural } from '../lib/format'
@@ -23,6 +25,7 @@ import {
   TargetIcon,
 } from './Icons'
 import { PageIntro } from './PageIntro'
+import { TodayGoalCard } from './TodayGoal'
 
 type IconComponent = ComponentType<{ size?: number; className?: string }>
 
@@ -53,10 +56,15 @@ function daysLabel(days: number): string {
   return `${formatInteger(days)} ${plural(days, 'Tag', 'Tage')}`
 }
 
-function EmptyState() {
+function EmptyState({ today }: { today: TodayGoalState }) {
   return (
     <section className="section stats-section" aria-labelledby="stats-empty-title">
       <div className="container">
+        {today.enabled && (
+          <div className="stats-today-standalone">
+            <TodayGoalCard today={today} />
+          </div>
+        )}
         <div className="stats-empty">
           <span className="stats-empty-icon" aria-hidden="true">
             <ChartIcon size={28} />
@@ -245,6 +253,7 @@ function UnlocksPanel({
 /** Personal statistics page, calculated only from the saved profile. */
 export function StatisticsPage({ progress }: { progress: KeybrProgress }) {
   const statistics = useMemo(() => computeStatistics(progress), [progress])
+  const today = useMemo(() => computeToday(progress), [progress])
   const { summary, history, letters, weakestKeys, unlocks } = statistics
   const targetWpm = Math.round(cpmToWpm(progress.settings.targetSpeed))
   const activeLayout = KEYBOARD_LAYOUT_LABELS[progress.settings.keyboardLayout]
@@ -266,7 +275,7 @@ export function StatisticsPage({ progress }: { progress: KeybrProgress }) {
       />
 
       {summary.isEmpty ? (
-        <EmptyState />
+        <EmptyState today={today} />
       ) : (
         <>
           <section className="section stats-section" aria-labelledby="stats-overview-title">
@@ -275,6 +284,7 @@ export function StatisticsPage({ progress }: { progress: KeybrProgress }) {
                 Kennzahlen
               </h2>
               <div className="stats-kpi-grid" aria-label="Kennzahlen">
+                {today.enabled && <TodayGoalCard today={today} />}
                 <KpiCard
                   wide
                   Icon={LayersIcon}
