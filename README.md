@@ -19,14 +19,21 @@ Node.js ist nicht nötig; das Projekt hat kein Backend, kein Konto und keine Dat
 bun install          # Abhängigkeiten aus bun.lock installieren (optional: --frozen-lockfile)
 bun run dev          # Dev-Server auf http://localhost:3000
 bun test             # 180 Tests für Engine, Profil, Layouts, Statistik und Barrierefreiheit
+bun run test:e2e     # E2E-Tests mit Playwright gegen den Production-Build (baut zuerst)
 bun run typecheck    # strenge TypeScript-Prüfung (tsc --noEmit)
 bun run build        # Typprüfung + erzeugt die ausgelieferte Version in dist/
 bun run preview      # lokale Vorschau des Builds auf http://localhost:4173
 ```
 
+Für die E2E-Tests wird einmalig Chromium installiert: `bunx playwright install chromium`
+(mit Systempaketen: `bunx playwright install --with-deps chromium`). `bun run test:e2e`
+ruft dann `tsc --noEmit` und `vite build` auf, startet `vite preview` auf Port 4173 und führt
+die Playwright-Tests unter `e2e/` aus. Jeder Test schlägt auch bei `console.error` oder
+`pageerror` fehl.
+
 Es sind keine Lint- oder Formatwerkzeuge konfiguriert. Geprüft werden die strengen
 TypeScript-Einstellungen (`strict`, `noUnusedLocals`, `noUnusedParameters`,
-`noFallthroughCasesInSwitch`), die Tests und der Build.
+`noFallthroughCasesInSwitch`), die Tests, der Build und die E2E-Tests.
 
 Nutzung: `/trainer` öffnen und losschreiben. Die erste Lektion ist sofort tippbereit; alle
 Einstellungen, Themes und das Lernprofil bleiben lokal im Browser. Eine Anmeldung oder
@@ -224,7 +231,10 @@ JSON-Datei exportieren und wieder importieren:
 │   ├── lib/              keybr-Engine (keybr/), Layouts, Profilspeicher, Statistik, Router, Text-Helfer
 │   ├── themes.ts         22 Paletten und Theme-Wechsel
 │   └── styles.css        Design-Tokens, Layout, Fokus, Responsive, Reduced Motion
+├── e2e/                  Playwright-E2E-Tests gegen den Production-Build
 ├── tests/keybr/          17 Bun-Testdateien (180 Tests)
+├── playwright.config.ts  Playwright-Konfiguration (Chromium, HTML-Report)
+├── .github/workflows/    CI: typecheck, test, build und E2E bei Push und Pull Request
 ├── docs/                 Audit, Konzepte, Prüfberichte, Status und Abschlussbericht
 └── LICENSE               AGPL-3.0 (wegen der keybr-Portierung)
 ```
@@ -234,6 +244,14 @@ TextInput/Fehlerkorrektur, Key-Statistiken, GuidedLesson, Wörterbuch und Modell
 Lektionsmodi und eigene Texte, Tastaturlayouts, Persistenz/Migration/Import/Export,
 Statistikberechnung, Trainer-Übergangslogik, Zeitmessung sowie Ansagen-Begrenzung und
 Pausenlogik.
+
+`e2e/` enthält die Playwright-Tests gegen den Production-Build (nur Chromium): alle 9 Routen
+inklusive Direktaufruf und Neuladen, 390 px ohne horizontalen Überlauf, Lektion abschließen
+mit Folgelektion, Fehlerkorrektur mit Backspace, `Esc` und `Ctrl+→`, eigener Text,
+Layoutwechsel, Theme-Wechsel mit Persistenz sowie Export und Import. Die Tests warten auf
+sichtbare Zustände und schlagen bei `console.error` oder `pageerror` fehl. Der Workflow
+`.github/workflows/ci.yml` führt `typecheck`, `test`, `build` und E2E bei Push und Pull
+Request aus und speichert bei Fehlern den Playwright-Report als Artefakt.
 
 - `src/App.tsx` – Router-Glue, Profil- und Theme-Zustand, Seitenwechsel; Routen per `React.lazy`/`Suspense`
 - `src/pages/` – Start-, Lern-, Methoden-, Themes-, Über-, Zahlen-, Prinzipien- und Trainerseite (alle lazy geladen)
@@ -288,8 +306,9 @@ Tipp10-Software.
   (Start-Entry 374,19 kB / gzip 124,95 kB; Engine-Chunk 120,12 kB / gzip 45,69 kB); keine
   Chunk-Warnung über 500 kB mehr. Die Summe aller Chunks liegt durch die Aufteilung leicht
   über dem früheren Einzelbundle.
-- **Werkzeuge:** Keine Lint-/Format-Konfiguration im Projekt; keine automatisierten
-  Browser-/E2E-Tests im Repository (Browserprüfungen erfolgen manuell mit Playwright).
+- **Werkzeuge:** Keine Lint-/Format-Konfiguration im Projekt. E2E-Tests laufen mit
+  `@playwright/test` (nur Chromium) gegen den Production-Build; einziges neues
+  Entwicklungs-Werkzeug.
 - **Bewegung zur Laufzeit:** `prefers-reduced-motion` wirkt über CSS und `PixelField` auch
   bei Laufzeitwechsel; `TypewriterTail` und `Figures` lesen die Einstellung beim Mounten.
 - **Live-Werte:** Das 200-ms-Intervall im Trainer bleibt; durch Memoisierung aktualisiert es

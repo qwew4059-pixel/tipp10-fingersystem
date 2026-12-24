@@ -22,3 +22,9 @@ Thumbs.db
 # Lokaler Build der Freebuff-Vorschau
 /freebuff-sites-build/
 /freebuff-publish/freebuff-sites-build/
+
+# Playwright-Berichte und Testausgaben
+/playwright-report/
+/test-results/
+/blob-report/
+/playwright/.cache/
