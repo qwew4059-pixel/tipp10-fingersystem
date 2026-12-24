@@ -4,7 +4,7 @@ Ein adaptiver Zehn-Finger-Trainer im Look von Omarchy: 22 Themes, Pixel-Wordmark
 animiertes Pixel-Feld und ein Lernalgorithmus, der deine Schwächen findet.
 Kein Konto, kein Backend – der Fortschritt bleibt lokal im Browser (`localStorage`).
 
-**Status:** Version 1.0.0 (Dezember 2026). 180 Tests, Typprüfung und Build sind grün;
+**Status:** Version 1.0.0 (Dezember 2026). 194 Unit-Tests, 29 E2E-Tests, Typprüfung und Build sind grün;
 Details und bekannte Grenzen stehen im [Abschlussbericht](docs/final-report.md).
 
 **Repository:** [github.com/qwew4059-pixel/tipp10-fingersystem](https://github.com/qwew4059-pixel/tipp10-fingersystem)
@@ -18,7 +18,7 @@ Node.js ist nicht nötig; das Projekt hat kein Backend, kein Konto und keine Dat
 ```sh
 bun install          # Abhängigkeiten aus bun.lock installieren (optional: --frozen-lockfile)
 bun run dev          # Dev-Server auf http://localhost:3000
-bun test             # 180 Tests für Engine, Profil, Layouts, Statistik und Barrierefreiheit
+bun test             # 194 Tests für Engine, Profil, Layouts, Statistik und Barrierefreiheit
 bun run test:e2e     # E2E-Tests mit Playwright gegen den Production-Build (baut zuerst)
 bun run typecheck    # strenge TypeScript-Prüfung (tsc --noEmit)
 bun run build        # Typprüfung + erzeugt die ausgelieferte Version in dist/
@@ -73,8 +73,9 @@ erweitern.
   `Ctrl/Cmd + →` überspringt sie, `Backspace` löscht ein Zeichen, `Ctrl/Cmd + Backspace`
   das Wort. AltGr-Zeichen wie `@` oder `€` sind tippbar. Außerhalb des Trainers wechselt
   `T` das Theme (nicht in Textfeldern und nicht bei geöffnetem Theme-Picker).
-- **Einstellungen & Lernprofil**: Tastaturlayout, Zieltempo (15–150 WPM), Großschreibung und
-  Satzzeichen; weitere keybr-Einstellungen: mehr Buchstaben freischalten, Wörter wiederholen,
+- **Einstellungen & Lernprofil**: Tastaturlayout, Zieltempo (15–150 WPM), Tagesziel (0–120
+  Minuten aktive Tippzeit, Standard 10, 0 = Aus), Großschreibung und Satzzeichen; weitere
+  keybr-Einstellungen: mehr Buchstaben freischalten, Wörter wiederholen,
   Lektionslänge, natürliche Wörter, Tastaturreihenfolge, Tasten erholen, Cursor bei Fehler
   anhalten, einfache Fehler verzeihen, Leertaste überspringt Wörter und Benford-Verteilung.
   Einstellungen zurücksetzen und Lernfortschritt zurücksetzen sind getrennt möglich.
@@ -103,7 +104,12 @@ erweitern.
 - **Laden & Tempo**: Routen und die keybr-Engine werden per `React.lazy`/`Suspense` erst bei
   Bedarf geladen; die Trainer-Panels, Tastatur und Texte sind memoisiert, damit beim Tippen
   nur die betroffenen Teile neu rendern.
-- **Persönliche Statistik** (`/statistik`): Kennzahlen, Verlauf, Buchstabenstärke,
+- **Tagesziel**: aktive Tippzeit pro lokalem Kalendertag, Standard 10 Minuten (0–120
+  einstellbar, 0 = Aus). Die kompakte, nicht fokussierbare Zeile im Trainer und die Karte
+  auf `/statistik` entstehen ohne zusätzliche Speicherung aus den Ergebnissen; Lektionen
+  über Mitternacht werden tagesgenau aufgeteilt und zählen am Endtag. Keine Streaks,
+  Benachrichtigungen oder Druck-Elemente.
+- **Persönliche Statistik** (`/statistik`): Tagesziel, Kennzahlen, Verlauf, Buchstabenstärke,
   schwächste Tasten und Freischaltungen aus dem gespeicherten Profil.
 
 ## Seiten
@@ -145,6 +151,8 @@ er ab der nächsten Lektion, mit Statushinweis. Details: `docs/layouts.md`.
 `/statistik` berechnet alles ausschließlich aus dem gespeicherten Profil, ohne zusätzliche
 Speicherung. Angezeigt werden:
 
+- **Tagesziel:** heutige aktive Tippzeit gegen das Limit in Minuten; als erste Karte im
+  Kennzahlen-Raster und im leeren Zustand sichtbar, bei `dailyGoal = 0` ausgeblendet.
 - **Kennzahlen:** Lektionen gesamt, Übungszeit, bestes und letztes Tempo, durchschnittliche
   Genauigkeit, aktuelle und längste Serie sowie aktive Tage.
 - **Verlauf:** die letzten 30 Ergebnisse als zwei SVG-Diagramme (Tempo in WPM, Genauigkeit
@@ -155,7 +163,8 @@ Speicherung. Angezeigt werden:
 - **Fokus:** bis zu 5 schwächste gemessene Tasten und der Stand der Freischaltungen im
   adaptiven Lernpfad.
 
-Tagesgrenzen und Serien nutzen die lokale Zeitzone des Browsers. Die reinen Funktionen
+Tagesgrenzen, Serien und Tagesziel nutzen die lokale Zeitzone des Browsers (inklusive
+Sommer-/Winterzeit). Die reinen Funktionen
 liegen in `src/lib/statistics.ts` und sind getestet; das Konzept steht in
 `docs/statistik-konzept.md`.
 
@@ -185,10 +194,12 @@ Das Lernprofil liegt unter `localStorage["tipp10-keybr-v2"]` als JSON:
 
 - Es werden höchstens 500 Ergebnisse gespeichert; `lessons` zählt alle beendeten Lektionen,
   auch zu kurze oder zu schnelle ohne Wertung.
-- `settings` enthält alle Trainer- und Modusoptionen (u. a. `targetSpeed`, `durationSeconds`,
-  `wordCount`, `characterCount`, `customText`, `customLettersOnly`, `customLowercase`,
-  `customRandomize`, `numbersBenford`, `keyboardLayout`). Fehlende oder ungültige Felder
-  fallen beim Laden auf sichere Standardwerte zurück.
+- `settings` enthält alle Trainer- und Modusoptionen (u. a. `targetSpeed`, `dailyGoal`,
+  `durationSeconds`, `wordCount`, `characterCount`, `customText`, `customLettersOnly`,
+  `customLowercase`, `customRandomize`, `numbersBenford`, `keyboardLayout`). Fehlende oder
+  ungültige Felder fallen beim Laden auf sichere Standardwerte zurück; fehlt `dailyGoal` in
+  alten Profilen, gilt der Standardwert 10. Tageswerte werden nicht gespeichert, sondern bei
+  Bedarf aus `results` berechnet.
 - Alte Profile unter `tipp10-progress-v1` werden beim Laden entfernt; Version-1-Profile und
   Profile ohne Version werden tolerant auf Version 2 migriert. Beschädigtes JSON, fehlender
   oder blockierter Speicher und ein volles Kontingent führen nicht zum Absturz.
@@ -204,7 +215,8 @@ JSON-Datei exportieren und wieder importieren:
   "settings": {...}, "lessons": 1, "bestWpm": 68 }`. Es werden keine Daten an einen Server
   gesendet.
 - **Import:** akzeptiert Exportdateien sowie rohe Profil-Backups (Version 1/2 oder ohne
-  Version mit bekannten Profilfeldern). Dateien über 5 MB und ungültige Inhalte werden mit
+  Version mit bekannten Profilfeldern); alte Version-2-Dateien ohne `dailyGoal` laden mit 10
+  Minuten. Dateien über 5 MB und ungültige Inhalte werden mit
   deutschen Fehlermeldungen abgelehnt. Vor der Bestätigung zeigt eine Vorschau Dateiname,
   Ergebnisse, Lektionen und Bestwert.
 - **Zusammenführen:** neue Ergebnisse werden nach Inhalt dedupliziert und nach Zeitstempel
@@ -230,25 +242,28 @@ JSON-Datei exportieren und wieder importieren:
 │   ├── hooks/            Theme-Kürzel, Ansagen-Limiter, Pausenlogik
 │   ├── lib/              keybr-Engine (keybr/), Layouts, Profilspeicher, Statistik, Router, Text-Helfer
 │   ├── themes.ts         22 Paletten und Theme-Wechsel
-│   └── styles.css        Design-Tokens, Layout, Fokus, Responsive, Reduced Motion
+│   ├── styles.css        Design-Tokens, Layout, Fokus, Responsive, Reduced Motion
+│   └── styles-today-goal.css  Kompakte Tagesziel-Anzeigen
 ├── e2e/                  Playwright-E2E-Tests gegen den Production-Build
-├── tests/keybr/          17 Bun-Testdateien (180 Tests)
+├── tests/keybr/          18 Bun-Testdateien (194 Tests)
 ├── playwright.config.ts  Playwright-Konfiguration (Chromium, HTML-Report)
 ├── .github/workflows/    CI: typecheck, test, build und E2E bei Push und Pull Request
 ├── docs/                 Audit, Konzepte, Prüfberichte, Status und Abschlussbericht
 └── LICENSE               AGPL-3.0 (wegen der keybr-Portierung)
 ```
 
-`tests/keybr/` enthält 17 Testdateien mit 180 Tests (35.069 `expect()`-Aufrufe) für:
+`tests/keybr/` enthält 18 Testdateien mit 194 Tests (35.143 `expect()`-Aufrufe) für:
 TextInput/Fehlerkorrektur, Key-Statistiken, GuidedLesson, Wörterbuch und Modell, Zahlenmodus,
 Lektionsmodi und eigene Texte, Tastaturlayouts, Persistenz/Migration/Import/Export,
-Statistikberechnung, Trainer-Übergangslogik, Zeitmessung sowie Ansagen-Begrenzung und
-Pausenlogik.
+Statistikberechnung inklusive Tagesziel und Sommerzeit, Trainer-Übergangslogik, Zeitmessung
+sowie Ansagen-Begrenzung und Pausenlogik.
 
 `e2e/` enthält die Playwright-Tests gegen den Production-Build (nur Chromium): alle 9 Routen
 inklusive Direktaufruf und Neuladen, 390 px ohne horizontalen Überlauf, Lektion abschließen
 mit Folgelektion, Fehlerkorrektur mit Backspace, `Esc` und `Ctrl+→`, eigener Text,
-Layoutwechsel, Theme-Wechsel mit Persistenz sowie Export und Import. Die Tests warten auf
+Layoutwechsel, Theme-Wechsel mit Persistenz, Export und Import sowie Tagesziel (Standard,
+Abschalten, Persistenz, heutige Zeit, Ziel übertroffen, alte Exportdatei, kein Fokusklau).
+Die Tests warten auf
 sichtbare Zustände und schlagen bei `console.error` oder `pageerror` fehl. Der Workflow
 `.github/workflows/ci.yml` führt `typecheck`, `test`, `build` und E2E bei Push und Pull
 Request aus und speichert bei Fehlern den Playwright-Report als Artefakt.
@@ -261,7 +276,8 @@ Request aus und speichert bei Fehlern den Playwright-Report als Artefakt.
   `useKeybrSession.ts` (Sitzung, Eingabe, Timer), `useProgressTransfer.ts` (Export/Import),
   `useTrainerShortcuts.ts` (Tastatur), `TrainerLesson`, `TrainerResult`, `TrainerModes`,
   `TrainerCustomPanel`, `TrainerOverview`, `TrainerSettings`, `TrainerData`, `TrainerHistory`,
-  `TrainerSummary`, `TrainerFooter`, `TrainerPauseHint` und `TrainerFields`
+  `TrainerSummary`, `TrainerFooter`, `TrainerPauseHint` und `TrainerFields`; `TodayGoal.tsx`
+  enthält die kompakte Trainer-Zeile und die Statistik-Karte
 - `src/lib/announcements.ts`, `src/lib/practicePause.ts` – reine Logik für Ansagen-Limiter und Pausenzeit
 - `src/lib/format.ts` – gemeinsame Zahlen-, Prozent-, Zeit- und Label-Formatierung
 - `src/lib/keybr/` – portierte keybr-Engine (reines TypeScript ohne DOM) samt Daten unter `data/`
@@ -303,7 +319,7 @@ Tipp10-Software.
   den max. 500 gespeicherten Ergebnissen; keine Zeitzonenauswahl.
 - **Navigation:** Unbekannte Pfade zeigen die Startseite und korrigieren die URL nicht.
 - **Bundle:** Routen und Engine werden per `React.lazy`/`Suspense` bei Bedarf geladen
-  (Start-Entry 374,19 kB / gzip 124,95 kB; Engine-Chunk 120,12 kB / gzip 45,69 kB); keine
+  (Start-Entry 374,37 kB / gzip 125,04 kB; Engine-Chunk 120,12 kB / gzip 45,69 kB); keine
   Chunk-Warnung über 500 kB mehr. Die Summe aller Chunks liegt durch die Aufteilung leicht
   über dem früheren Einzelbundle.
 - **Werkzeuge:** Keine Lint-/Format-Konfiguration im Projekt. E2E-Tests laufen mit

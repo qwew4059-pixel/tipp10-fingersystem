@@ -44,6 +44,14 @@ Leere Daten liefern `null` für Tempo/Genauigkeit und `0` für Zähler; die Seit
 - Die Seite berechnet mit der lokalen Browserzeitzone. Die Tests decken explizit `UTC`, `Europe/Berlin` (Winter und Sommer) und `America/New_York` ab, außerdem Tagesgrenzen (23:59/00:00), Lücken, Duplikate, unsortierte Eingaben und den Grenzfall „gestern zählt noch“.
 - **Grenze:** Die Serie und aktive Tage basieren auf den maximal 500 gespeicherten Ergebnissen. Ältere, aus dem Profil entfernte Ergebnisse können nicht in die längste Serie einfließen; es gibt keine zusätzliche Speicherung.
 
+## 3a. Tagesziel (Prompt 3, additiv)
+
+- `settings.dailyGoal` ist die Tagesziel-Einstellung in Minuten aktiver Tippzeit (Standard 10, 0 = Aus, geklemmt auf 0–120, ganzzahlig). Ältere Profile und Exporte ohne das Feld laden mit 10.
+- `computeDailyStats(progress, options)` teilt jedes Ergebnis `[timeStamp - time, timeStamp]` auf lokale Kalendertage auf (optional mit IANA-Zeitzone) und zählt die Lektion am Endtag. Die Tagesgrenzen werden über `Intl.DateTimeFormat` bestimmt und funktionieren auch an 23-/25-Stunden-Tagen der Sommer-/Winterzeit.
+- `computeToday(progress, options)` liefert `day`, `timeMs`, `lessons`, `enabled`, `goalMinutes`, `goalMs`, `progress` (0..1 gekappt), `reached`, `remainingMs` und `exceededMs`; bei `dailyGoal = 0` ist `enabled` false.
+- Es werden keine Tageswerte gespeichert: alles wird bei Bedarf aus `results` berechnet. Die bestehenden Serien- und Kennzahlenfunktionen bleiben unverändert; es gibt keine Streaks-, Benachrichtigungs- oder Druck-Elemente.
+- UI: `TodayGoalCompact` im Trainer (nicht fokussierbar, kein `aria-live`, unter dem Lektionsfortschritt) und `TodayGoalCard` auf `/statistik` (erste Karte im Kennzahlen-Raster bzw. im leeren Zustand); ausgeblendet bei `dailyGoal = 0`. Die Einstellung sitzt als Slider „Tagesziel“ in den Trainer-Einstellungen.
+
 ## 4. Verlauf und Diagramme
 
 - `computeHistory` sortiert die Ergebnisse chronologisch und liefert die letzten 30 Punkte (`HISTORY_LIMIT`) mit 1-basiertem Gesamtindex, Zeitstempel, Tagesschlüssel, WPM, Genauigkeit (0..1), Fehlern, Dauer und Länge.
