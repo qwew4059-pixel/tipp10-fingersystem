@@ -87,9 +87,13 @@ export const TrainerOverview = memo(function TrainerOverview({
             <p className="learning-card-note">
               {activeMode === 'custom'
                 ? 'Im eigenen Text wird kein Fokusbuchstabe erzwungen.'
-                : activeMode === 'numbers'
-                  ? 'Im Zahlen-Modus sind alle Ziffern aktiv.'
-                  : 'Alle aktiven Buchstaben sind im Zieltempo.'}
+                : activeMode === 'wordlist'
+                  ? 'In der Wortliste wird kein Fokusbuchstabe erzwungen.'
+                  : activeMode === 'code'
+                    ? 'Im Code-Modus wird kein Fokusbuchstabe erzwungen.'
+                    : activeMode === 'numbers'
+                      ? 'Im Zahlen-Modus sind alle Ziffern aktiv.'
+                      : 'Alle aktiven Buchstaben sind im Zieltempo.'}
             </p>
           )}
         </LearningCard>
@@ -153,21 +157,27 @@ export const TrainerOverview = memo(function TrainerOverview({
           <p className="learning-card-note">
             {activeMode === 'custom'
               ? 'Im eigenen Text sind alle Buchstaben aktiv; der Fokus pausiert.'
-              : activeMode === 'numbers'
-                ? 'Im Zahlen-Modus üben alle Ziffern gleichzeitig.'
-                : 'Ein neuer Buchstabe kommt dazu, wenn alle aktiven das Zieltempo erreichen.'}
+              : activeMode === 'wordlist'
+                ? 'In der Wortliste sind alle Buchstaben aktiv; der Fokus pausiert.'
+                : activeMode === 'code'
+                  ? 'Im Code-Modus sind alle Buchstaben aktiv; der Fokus pausiert.'
+                  : activeMode === 'numbers'
+                    ? 'Im Zahlen-Modus üben alle Ziffern gleichzeitig.'
+                    : 'Ein neuer Buchstabe kommt dazu, wenn alle aktiven das Zieltempo erreichen.'}
           </p>
         </LearningCard>
       </div>
-      <p className="learning-overview-foot">
-        {activeMode === 'custom'
-          ? 'Dein eigener Text wird gefiltert und als Lektion verwendet. Der adaptive Fokus pausiert, bis du zum adaptiven Modus zurückkehrst.'
-          : activeMode === 'numbers'
-            ? 'Zahlen wechseln sich mit 3 bis 6 Ziffern ab; jede Ziffer ist aktiv. Die erste Ziffer folgt dem Benford-Gesetz, wenn die Option eingeschaltet ist.'
-            : `So arbeitet der keybr-Algorithmus: Er misst deine Zeit pro Taste, vergleicht sie
+      {activeMode !== 'wordlist' && activeMode !== 'code' && (
+        <p className="learning-overview-foot">
+          {activeMode === 'custom'
+            ? 'Dein eigener Text wird gefiltert und als Lektion verwendet. Der adaptive Fokus pausiert, bis du zum adaptiven Modus zurückkehrst.'
+            : activeMode === 'numbers'
+              ? 'Zahlen wechseln sich mit 3 bis 6 Ziffern ab; jede Ziffer ist aktiv. Die erste Ziffer folgt dem Benford-Gesetz, wenn die Option eingeschaltet ist.'
+              : `So arbeitet der keybr-Algorithmus: Er misst deine Zeit pro Taste, vergleicht sie
           mit dem Zieltempo (${targetWpm} WPM) und übt zuerst den unsichersten aktiven
           Buchstaben.`}
-      </p>
+        </p>
+      )}
     </section>
   )
 })

@@ -1,10 +1,12 @@
-import { isKeyboardLayoutId, parseKeyboardLayout } from './layouts'
+import { parseKeyboardLayout } from './layouts'
 import {
   CUSTOM_TEXT_MAX_LENGTH,
   DEFAULT_SETTINGS,
   Histogram,
   LESSON_MODES,
   Result,
+  isCodeLanguage,
+  isWordListId,
   makeSettings,
   recoverResults,
   validateSample,
@@ -12,6 +14,9 @@ import {
   type LessonMode,
   type Sample,
 } from './keybr'
+import { ProgressImportError, validateImportSettings } from './progressImportValidation'
+
+export { ProgressImportError } from './progressImportValidation'
 
 /** Local storage key of the current learning profile. */
 export const STORAGE_KEY = 'tipp10-keybr-v2'
@@ -71,13 +76,6 @@ type ProgressExport = {
 }
 
 export type ProgressImportMode = 'merge' | 'replace'
-
-export class ProgressImportError extends Error {
-  constructor(message: string) {
-    super(message)
-    this.name = 'ProgressImportError'
-  }
-}
 
 export function createProgress(overrides: Partial<KeybrSettings> = {}): KeybrProgress {
   return {
@@ -190,6 +188,12 @@ function parseSettings(value: unknown): KeybrSettings {
     customLettersOnly: parseBoolean(value.customLettersOnly, DEFAULT_SETTINGS.customLettersOnly),
     customLowercase: parseBoolean(value.customLowercase, DEFAULT_SETTINGS.customLowercase),
     customRandomize: parseBoolean(value.customRandomize, DEFAULT_SETTINGS.customRandomize),
+    wordListId: isWordListId(value.wordListId)
+      ? value.wordListId
+      : DEFAULT_SETTINGS.wordListId,
+    codeLanguage: isCodeLanguage(value.codeLanguage)
+      ? value.codeLanguage
+      : DEFAULT_SETTINGS.codeLanguage,
     stopOnError: parseBoolean(value.stopOnError, DEFAULT_SETTINGS.stopOnError),
     forgiveErrors: parseBoolean(value.forgiveErrors, DEFAULT_SETTINGS.forgiveErrors),
     spaceSkipsWords: parseBoolean(value.spaceSkipsWords, DEFAULT_SETTINGS.spaceSkipsWords),
@@ -351,84 +355,6 @@ export function serializeProgressExport(
 
 export function progressExportFilename(now: Date = new Date()): string {
   return `tipp10-lernprofil-${validDate(now).toISOString().slice(0, 10)}.json`
-}
-
-const NUMERIC_SETTING_KEYS = [
-  'targetSpeed',
-  'alphabetSize',
-  'capitals',
-  'punctuators',
-  'repeatWords',
-  'length',
-] as const
-
-const BOOLEAN_SETTING_KEYS = [
-  'recoverKeys',
-  'naturalWords',
-  'keyboardOrder',
-  'numbersBenford',
-  'customLettersOnly',
-  'customLowercase',
-  'customRandomize',
-  'stopOnError',
-  'forgiveErrors',
-  'spaceSkipsWords',
-] as const
-
-const INTEGER_SETTING_KEYS = [
-  'dailyGoal',
-  'durationSeconds',
-  'wordCount',
-  'characterCount',
-] as const
-
-function validateImportSettings(value: Record<string, unknown>): void {
-  for (const key of NUMERIC_SETTING_KEYS) {
-    if (key in value && finiteNumber(value[key]) == null) {
-      throw new ProgressImportError(
-        `Die Einstellung „${key}“ in der Datei ist keine gültige Zahl.`,
-      )
-    }
-  }
-  for (const key of INTEGER_SETTING_KEYS) {
-    if (key in value) {
-      const number = finiteNumber(value[key])
-      if (number == null || !Number.isInteger(number)) {
-        throw new ProgressImportError(
-          `Die Einstellung „${key}“ in der Datei ist keine gültige ganze Zahl.`,
-        )
-      }
-    }
-  }
-  if (
-    'lessonMode' in value &&
-    !(
-      typeof value.lessonMode === 'string' &&
-      (LESSON_MODES as readonly string[]).includes(value.lessonMode)
-    )
-  ) {
-    throw new ProgressImportError('Die Einstellung „lessonMode“ in der Datei ist ungültig.')
-  }
-  if ('keyboardLayout' in value && !isKeyboardLayoutId(value.keyboardLayout)) {
-    throw new ProgressImportError(
-      'Die Einstellung „keyboardLayout“ in der Datei ist ungültig.',
-    )
-  }
-  if ('customText' in value) {
-    if (typeof value.customText !== 'string') {
-      throw new ProgressImportError('Die Einstellung „customText“ in der Datei ist ungültig.')
-    }
-    if (value.customText.length > CUSTOM_TEXT_MAX_LENGTH) {
-      throw new ProgressImportError(
-        'Die Einstellung „customText“ in der Datei ist zu lang (höchstens 10.000 Zeichen).',
-      )
-    }
-  }
-  for (const key of BOOLEAN_SETTING_KEYS) {
-    if (key in value && typeof value[key] !== 'boolean') {
-      throw new ProgressImportError(`Die Einstellung „${key}“ in der Datei ist ungültig.`)
-    }
-  }
 }
 
 function importSample(value: unknown, resultIndex: number): Sample {

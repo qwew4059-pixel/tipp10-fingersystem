@@ -30,6 +30,7 @@ type TrainerLessonProps = {
   expectedChar: string | null
   pressed: PressedKey
   activeLayout: KeyboardLayout
+  contentLoading: boolean
 }
 
 const TypingText = memo(function TypingText({
@@ -87,6 +88,7 @@ export function TrainerLesson({
   expectedChar,
   pressed,
   activeLayout,
+  contentLoading,
 }: TrainerLessonProps) {
   const totalChars = Array.from(text).length
   const progressPercent = totalChars > 0 ? Math.min(100, (pos / totalChars) * 100) : 0
@@ -162,9 +164,15 @@ export function TrainerLesson({
 
       <div className="trainer-body trainer-live">
         <div className="typing-area" role="group" aria-roledescription="Übungstext">
-          <p className="typing-text" lang="de">
-            <TypingText units={typingUnits} typoPending={typoPending} />
-          </p>
+          {text === '' && contentLoading ? (
+            <p className="typing-text typing-text--loading" role="status">
+              Übungsinhalt wird geladen …
+            </p>
+          ) : (
+            <p className="typing-text" lang={modeTitle === 'Code' ? 'en' : 'de'}>
+              <TypingText units={typingUnits} typoPending={typoPending} />
+            </p>
+          )}
         </div>
         <div className="trainer-result-slot">
           {outcome && <TrainerResult outcome={outcome} targetWpm={targetWpm} />}

@@ -3,6 +3,7 @@
  * character count) on top of the ported keybr engine.
  * Modified 2026-12-21.
  */
+import type { CodeLesson } from './code'
 import type { CustomTextLesson } from './customtext'
 import type { GuidedLesson } from './guided'
 import type { LessonKeys } from './key'
@@ -10,8 +11,14 @@ import type { NumbersLesson } from './numbers'
 import { lessonRng } from './rand'
 import type { KeybrSettings } from './settings'
 import type { RNGStream } from './types'
+import type { WordListLesson } from './wordlist'
 
-export type LessonModeLesson = GuidedLesson | NumbersLesson | CustomTextLesson
+export type LessonModeLesson =
+  | GuidedLesson
+  | NumbersLesson
+  | CustomTextLesson
+  | WordListLesson
+  | CodeLesson
 
 /** Character buffer needed to outlast a timed lesson even at 150 WPM. */
 const MAX_TYPING_SPEED_CPM = 750
@@ -94,6 +101,8 @@ export function generateLessonText(
     case 'adaptive':
     case 'numbers':
     case 'custom':
+    case 'wordlist':
+    case 'code':
     default:
       return lesson.generate(lessonKeys, rng)
   }

@@ -3,7 +3,6 @@ import {
   Feedback,
   Result,
   TimeToType,
-  analyzeCustomText,
   generateLessonText,
   makeStats,
   type Char,
@@ -24,6 +23,7 @@ import {
   type KeybrProgress,
 } from '../../lib/keybrProgress'
 import { getKeyboardLayout, keyForChar } from '../../lib/layouts'
+import { isContentMode, isPracticeContentLoaded } from '../../lib/practiceContent'
 import { START_EVENT } from '../../lib/events'
 import {
   formatLessonAnnouncement,
@@ -41,6 +41,16 @@ import {
   visibleGarbageCount,
 } from './trainerHelpers'
 import { useProgressTransfer } from './useProgressTransfer'
+import { useCustomMode } from './useCustomMode'
+import { buildLessonOutcome, newlyUnlockedLetters } from './sessionOutcome'
+import {
+  EMPTY_LIVE,
+  focusCharLabel,
+  focusLabelFromKeys,
+  labelForChar,
+  makeInitialSession,
+} from './sessionInitial'
+import { usePracticeContent } from './usePracticeContent'
 import type {
   FocusState,
   LessonOutcome,
@@ -48,22 +58,6 @@ import type {
   MistakeHint,
   PressedKey,
 } from './types'
-
-const EMPTY_LIVE: LiveStats = { wpm: 0, accuracy: 100, errors: 0, elapsedMs: 0 }
-
-function labelForChar(char: string): string {
-  return char === ' ' ? 'Leertaste' : char
-}
-
-function focusLabelFromKeys(keys: LessonKeys | null): string | null {
-  if (!keys) return null
-  const focus = keys.findFocusedKey()
-  return focus ? labelForChar(String.fromCodePoint(focus.letter.codePoint)) : null
-}
-
-function focusCharLabel(focus: FocusState): string | null {
-  return focus ? labelForChar(focus.char) : null
-}
 
 type UseKeybrSessionOptions = {
   progress: KeybrProgress
@@ -90,18 +84,7 @@ export function useKeybrSession({
 
   // The first lesson is generated during the first render, so the very first
   // keystroke goes into a ready text input. No start button, no dead click.
-  const [initial] = useState(() => {
-    const state = progressRef.current
-    const { lesson, lessonKeys } = prepareLesson(state)
-    const initialText = generateLessonText(lesson, lessonKeys, state.settings)
-    return {
-      text: initialText,
-      lessonKeys,
-      focus: makeFocus(lessonKeys),
-      sessionNumber: state.lessons + 1,
-      mode: state.settings.lessonMode,
-    }
-  })
+  const [initial] = useState(() => makeInitialSession(progressRef.current))
   const [text, setText] = useState(initial.text)
   const [inputChars, setInputChars] = useState<readonly Char[]>(() =>
     makeTextInput(initial.text, progressRef.current.settings).chars,
@@ -117,13 +100,9 @@ export function useKeybrSession({
   const [currentKeys, setCurrentKeys] = useState<LessonKeys>(initial.lessonKeys)
   const [activeMode, setActiveMode] = useState<LessonMode>(initial.mode)
   const [activeLayoutId, setActiveLayoutId] = useState(progressRef.current.settings.keyboardLayout)
-  const [customOpen, setCustomOpen] = useState(false)
-  const [customDraft, setCustomDraft] = useState(() => progressRef.current.settings.customText)
-  const [customError, setCustomError] = useState<string | null>(null)
 
   const textRef = useRef(initial.text)
   const activeModeRef = useRef<LessonMode>(initial.mode)
-  const customInputRef = useRef<HTMLTextAreaElement | null>(null)
   const durationStartedAtRef = useRef<number | null>(null)
   const durationTimerRef = useRef<number | null>(null)
   const finishRef = useRef<() => void>(() => {})
@@ -138,6 +117,7 @@ export function useKeybrSession({
   const processRef = useRef<(ch: string) => void>(() => {})
   const pressedTimer = useRef<number | null>(null)
   const mistakeTimer = useRef<number | null>(null)
+  const isTouched = useCallback(() => isTouchedInput(inputRef.current), [])
 
   const settings = progress.settings
   const activeLayout = getKeyboardLayout(activeLayoutId)
@@ -148,18 +128,10 @@ export function useKeybrSession({
   // overview claim a focus that the running text does not contain.
   const history = useMemo(() => recentLessons(progress), [progress])
   const summary = useMemo(() => progressSummary(progress), [progress])
-  const customAnalysis = useMemo(
-    () => analyzeCustomText({ ...settings, customText: customDraft }),
-    [settings, customDraft],
-  )
 
   useEffect(() => {
     progressRef.current = progress
   }, [progress])
-
-  useEffect(() => {
-    setCustomDraft(progress.settings.customText)
-  }, [progress.settings.customText])
 
   useEffect(() => {
     announce(
@@ -249,6 +221,20 @@ export function useKeybrSession({
     [applyLessonTransition, startSession],
   )
 
+  const {
+    contentLoading,
+    contentError,
+    selectContentMode,
+    reloadContentMode,
+    resetContentState,
+  } = usePracticeContent({
+    progressRef,
+    onProgressChange,
+    reloadLesson: loadLesson,
+    isTouched,
+    initialLoading: initial.contentLoading,
+  })
+
   // Skip (Ctrl+→): next lesson, next session number, old result hidden.
   const beginLesson = useCallback(
     (state?: KeybrProgress) => {
@@ -277,45 +263,25 @@ export function useKeybrSession({
     const stats = makeStats(steps)
     const result = Result.fromStats(Date.now(), stats)
     const accepted = result.validate()
-    const prevKeys = lessonKeysRef.current
-    const prevIncluded = new Set(
-      prevKeys ? prevKeys.findIncludedKeys().map(({ letter }) => letter.codePoint) : [],
-    )
     const prevProgress = progressRef.current
     const lessonNumber = prevProgress.lessons + 1
     const nextProgress = recordResult(prevProgress, result)
-
-    // What the keybr engine decides for the next lesson; the same prepared
-    // lesson seeds the new text below (no second prepareLesson call).
     const prepared = prepareLesson(nextProgress)
-    const { lessonKeys: nextKeys } = prepared
-    const unlocked = nextKeys
-      .findIncludedKeys()
-      .filter(({ letter, isForced }) => !prevIncluded.has(letter.codePoint) && !isForced)
-      .map(({ letter }) => letter.label)
-    const focus = nextKeys.findFocusedKey()
-
-    progressRef.current = nextProgress
-    onProgressChange(nextProgress)
-    const nextOutcome: LessonOutcome = {
+    const adaptiveNext = nextProgress.settings.lessonMode === 'adaptive'
+    const nextOutcome = buildLessonOutcome({
       mode: activeModeRef.current,
       accepted,
-      chars: stats.length,
-      score: accepted ? Math.round(result.score) : 0,
-      unlocked,
-      focus: focus
-        ? { char: String.fromCodePoint(focus.letter.codePoint), confidence: focus.confidence }
-        : null,
-      lesson: lessonNumber,
-      wpm: Math.round(cpmToWpm(stats.speed)),
-      accuracy: Math.round(stats.accuracy * 100),
-      errors: stats.errors,
-      elapsedMs: stats.time,
-    }
+      stats,
+      result,
+      unlocked: adaptiveNext
+        ? newlyUnlockedLetters(lessonKeysRef.current, prepared.lessonKeys)
+        : [],
+      focus: adaptiveNext ? prepared.lessonKeys.findFocusedKey() : null,
+      lessonNumber,
+    })
+    progressRef.current = nextProgress
+    onProgressChange(nextProgress)
     setOutcome(nextOutcome)
-
-    // Continuous lesson: the next text is ready in the same keystroke, and
-    // the result stays visible above the keyboard.
     const nextLesson = loadLesson(nextProgress, 'finish', true, prepared)
     announce(
       formatResultAnnouncement({
@@ -495,56 +461,43 @@ export function useKeybrSession({
     [loadLesson, onProgressChange, syncInput],
   )
 
+  const {
+    customOpen,
+    customDraft,
+    customError,
+    customAnalysis,
+    customInputRef,
+    openCustomPanel,
+    updateCustomDraft,
+    changeCustomOption,
+    startCustomLesson,
+    closeCustomPanel,
+  } = useCustomMode({
+    progressRef,
+    onProgressChange,
+    settings,
+    changeSettings,
+    loadLesson,
+    announce,
+    isTouched,
+  })
+
   const selectLessonMode = useCallback(
     (mode: Exclude<LessonMode, 'custom'>) => {
-      setCustomOpen(false)
-      setCustomError(null)
+      closeCustomPanel()
+      if (isContentMode(mode)) {
+        selectContentMode(mode)
+        return
+      }
+      resetContentState()
       changeSettings({ lessonMode: mode })
     },
-    [changeSettings],
+    [changeSettings, closeCustomPanel, resetContentState, selectContentMode],
   )
-
-  const openCustomPanel = useCallback(() => {
-    setCustomOpen(true)
-    setCustomError(null)
-  }, [])
-
-  const updateCustomDraft = useCallback((value: string) => {
-    setCustomDraft(value)
-    setCustomError(null)
-  }, [])
-
-  const changeCustomOption = useCallback(
-    (patch: Partial<KeybrSettings>) => {
-      setCustomError(null)
-      changeSettings(patch)
-    },
-    [changeSettings],
-  )
-
-  const startCustomLesson = useCallback(() => {
-    const settingsNow = progressRef.current.settings
-    const analysis = analyzeCustomText({ ...settingsNow, customText: customDraft })
-    if (analysis.error != null) {
-      setCustomError(analysis.error)
-      return
-    }
-    const next = updateSettings(progressRef.current, {
-      customText: customDraft,
-      lessonMode: 'custom',
-    })
-    progressRef.current = next
-    onProgressChange(next)
-    setCustomError(null)
-    setCustomOpen(true)
-    customInputRef.current?.blur()
-    const info = loadLesson(next, 'start', isTouchedInput(inputRef.current))
-    announce(formatLessonAnnouncement(info.lessonNumber, info.focusLabel))
-  }, [announce, customDraft, loadLesson, onProgressChange])
 
   const returnToAdaptive = useCallback(() => {
-    setCustomOpen(false)
-    setCustomError(null)
+    closeCustomPanel()
+    resetContentState()
     const current = progressRef.current
     if (current.settings.lessonMode === 'adaptive' && activeModeRef.current === 'adaptive') {
       return
@@ -555,7 +508,7 @@ export function useKeybrSession({
     customInputRef.current?.blur()
     const info = loadLesson(next, 'start', isTouchedInput(inputRef.current))
     announce(formatLessonAnnouncement(info.lessonNumber, info.focusLabel))
-  }, [announce, loadLesson, onProgressChange])
+  }, [announce, closeCustomPanel, loadLesson, onProgressChange, resetContentState])
 
   const resetProgress = useCallback(() => {
     if (!window.confirm('Wirklich den gesamten Lernfortschritt auf diesem Gerät zurücksetzen?')) {
@@ -579,9 +532,15 @@ export function useKeybrSession({
       sessionNumberRef.current = nextSession
       setSessionNumber(nextSession)
       setOutcome(null)
-      loadLesson(next)
+      const mode = next.settings.lessonMode
+      resetContentState()
+      if (isContentMode(mode) && !isPracticeContentLoaded(mode, next.settings)) {
+        reloadContentMode(mode)
+      } else {
+        loadLesson(next)
+      }
     },
-    [loadLesson, onProgressChange],
+    [loadLesson, onProgressChange, reloadContentMode, resetContentState],
   )
 
   const data = useProgressTransfer({ progressRef, onImport: handleImportApplied })
@@ -604,6 +563,8 @@ export function useKeybrSession({
     ...data,
     activeMode,
     activeLayoutId,
+    contentLoading,
+    contentError,
     customOpen,
     customDraft,
     customError,

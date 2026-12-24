@@ -61,7 +61,11 @@ export function Trainer({ progress, onProgressChange, onActiveChange, className 
       ? 'Eigener Text'
       : session.activeMode === 'numbers'
         ? 'Zahlen'
-        : null
+        : session.activeMode === 'wordlist'
+          ? 'Wortliste'
+          : session.activeMode === 'code'
+            ? 'Code'
+            : null
 
   const expectedChar = charAtCodePoint(session.text, session.pos) ?? null
   const expectedCap = expectedChar ? keyForChar(expectedChar, session.activeLayout) : null
@@ -96,6 +100,7 @@ export function Trainer({ progress, onProgressChange, onActiveChange, className 
         expectedChar={expectedChar}
         pressed={session.pressed}
         activeLayout={session.activeLayout}
+        contentLoading={session.contentLoading}
       />
 
       {session.showPauseHint && <TrainerPauseHint onDismiss={session.dismissPauseHint} />}
@@ -103,6 +108,8 @@ export function Trainer({ progress, onProgressChange, onActiveChange, className 
       <TrainerModes
         settings={session.settings}
         activeMode={session.activeMode}
+        contentLoading={session.contentLoading}
+        contentError={session.contentError}
         customOpen={session.customOpen}
         customDraft={session.customDraft}
         customError={session.customError}

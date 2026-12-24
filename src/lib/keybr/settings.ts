@@ -12,6 +12,14 @@ import {
   type KeyboardLayoutId,
 } from '../layouts'
 import { speedToTime } from './stats'
+import {
+  CODE_LANGUAGES,
+  isCodeLanguage,
+  isWordListId,
+  WORD_LIST_IDS,
+  type CodeLanguage,
+  type WordListId,
+} from './contentids'
 
 /** Lesson modes offered by the trainer. */
 export const LESSON_MODES = [
@@ -21,6 +29,8 @@ export const LESSON_MODES = [
   'characters',
   'numbers',
   'custom',
+  'wordlist',
+  'code',
 ] as const
 
 export type LessonMode = (typeof LESSON_MODES)[number]
@@ -32,6 +42,8 @@ export const LESSON_MODE_LABELS: Readonly<Record<LessonMode, string>> = Object.f
   characters: 'Zeichenanzahl',
   numbers: 'Zahlen',
   custom: 'Eigener Text',
+  wordlist: 'Wortliste',
+  code: 'Code',
 })
 
 const DURATION_SECONDS_MIN = 5
@@ -100,6 +112,10 @@ export type KeybrSettings = {
   customLowercase: boolean
   /** Custom text mode: shuffle the words instead of reading them in order. */
   customRandomize: boolean
+  /** Word-list mode: selected built-in word list. */
+  wordListId: WordListId
+  /** Code mode: selected snippet language. */
+  codeLanguage: CodeLanguage
 }
 
 export const DEFAULT_SETTINGS: Readonly<KeybrSettings> = Object.freeze({
@@ -123,6 +139,8 @@ export const DEFAULT_SETTINGS: Readonly<KeybrSettings> = Object.freeze({
   customLettersOnly: true,
   customLowercase: true,
   customRandomize: false,
+  wordListId: WORD_LIST_IDS[0],
+  codeLanguage: CODE_LANGUAGES[0],
   stopOnError: true,
   forgiveErrors: true,
   spaceSkipsWords: false,
@@ -189,6 +207,12 @@ export function makeSettings(overrides: Partial<KeybrSettings> = {}): KeybrSetti
     customLettersOnly: Boolean(merged.customLettersOnly),
     customLowercase: Boolean(merged.customLowercase),
     customRandomize: Boolean(merged.customRandomize),
+    wordListId: isWordListId(merged.wordListId)
+      ? merged.wordListId
+      : DEFAULT_SETTINGS.wordListId,
+    codeLanguage: isCodeLanguage(merged.codeLanguage)
+      ? merged.codeLanguage
+      : DEFAULT_SETTINGS.codeLanguage,
     stopOnError: Boolean(merged.stopOnError),
     forgiveErrors: Boolean(merged.forgiveErrors),
     spaceSkipsWords: Boolean(merged.spaceSkipsWords),

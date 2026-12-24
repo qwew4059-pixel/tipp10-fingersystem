@@ -15,7 +15,11 @@ export const TrainerResult = memo(function TrainerResult({ outcome, targetWpm }:
     ? 'Diese Lektion war zu kurz oder zu schnell für die Wertung. Sie zählt nicht für dein Profil – es geht direkt weiter.'
     : outcome.mode === 'custom'
       ? 'Eigener Text abgeschlossen. Das Ergebnis wurde gespeichert; der nächste eigene Text ist bereit.'
-      : outcome.mode === 'numbers'
+      : outcome.mode === 'wordlist'
+        ? 'Wortlisten-Lektion abgeschlossen. Das Ergebnis wurde gespeichert; die nächste Lektion ist bereit.'
+        : outcome.mode === 'code'
+          ? 'Code-Lektion abgeschlossen. Das Ergebnis wurde gespeichert; das nächste Snippet ist bereit.'
+          : outcome.mode === 'numbers'
         ? 'Zahlen-Lektion abgeschlossen. Das Ergebnis wurde gespeichert; die nächste Zahlenfolge ist bereit.'
         : outcome.unlocked.length > 0
           ? `Neu freigeschaltet: ${outcome.unlocked.join(', ')}. Der Fokus liegt jetzt auf ${outcome.focus ? formatKeyLabel(outcome.focus.char) : 'dem nächsten Buchstaben'}.`

@@ -1,9 +1,11 @@
 import { layoutCodePoints } from './layouts'
 import {
+  CodeLesson,
   CustomTextLesson,
   DE_LANGUAGE,
   GuidedLesson,
   NumbersLesson,
+  WordListLesson,
   WORDS_DE,
   germanModel,
   makeKeyStatsMap,
@@ -15,6 +17,7 @@ import {
   type Result,
   type SummaryStats,
 } from './keybr'
+import { getLoadedCodeSnippets, getLoadedWordList } from './practiceContent'
 import {
   MAX_RESULTS,
   cpmToWpm,
@@ -79,35 +82,46 @@ const lessonCache = new Map<string, LessonModeLesson>()
  * One lesson instance per settings combination: building a guided lesson
  * filters the word list, custom text filters its text, numbers are cheap.
  */
+function guidedFallback(settings: KeybrSettings, codePoints = layoutCodePoints(settings.keyboardLayout)) {
+  return new GuidedLesson(settings, germanModel(), WORDS_DE, codePoints, DE_LANGUAGE)
+}
+
+function createLesson(settings: KeybrSettings, codePoints: ReturnType<typeof layoutCodePoints>) {
+  switch (settings.lessonMode) {
+    case 'numbers':
+      return new NumbersLesson(settings)
+    case 'custom':
+      return new CustomTextLesson(settings, germanModel(), codePoints, DE_LANGUAGE)
+    case 'wordlist': {
+      const content = getLoadedWordList(settings.wordListId)
+      return content == null ? null : new WordListLesson(settings, content, codePoints)
+    }
+    case 'code': {
+      const snippets = getLoadedCodeSnippets(settings.codeLanguage)
+      return snippets == null ? null : new CodeLesson(settings, snippets, codePoints)
+    }
+    default:
+      return guidedFallback(settings, codePoints)
+  }
+}
+
 function lessonFor(settings: KeybrSettings): LessonModeLesson {
   const key = JSON.stringify(settings)
-  let lesson = lessonCache.get(key)
-  if (lesson == null) {
-    if (lessonCache.size >= MAX_LESSON_CACHE) {
-      const oldest = lessonCache.keys().next().value
-      if (oldest != null) lessonCache.delete(oldest)
-    }
-    const codePoints = layoutCodePoints(settings.keyboardLayout)
-    switch (settings.lessonMode) {
-      case 'numbers':
-        lesson = new NumbersLesson(settings)
-        break
-      case 'custom':
-        lesson = new CustomTextLesson(settings, germanModel(), codePoints, DE_LANGUAGE)
-        break
-      default:
-        lesson = new GuidedLesson(
-          settings,
-          germanModel(),
-          WORDS_DE,
-          codePoints,
-          DE_LANGUAGE,
-        )
-        break
-    }
-    lessonCache.set(key, lesson)
+  const cached = lessonCache.get(key)
+  if (cached != null) return cached
+  const codePoints = layoutCodePoints(settings.keyboardLayout)
+  const created = createLesson(settings, codePoints)
+  if (created == null) {
+    // Content modes fall back to the guided lesson until their lazy content
+    // is registered; do not cache the fallback under the content settings.
+    return guidedFallback(settings, codePoints)
   }
-  return lesson
+  if (lessonCache.size >= MAX_LESSON_CACHE) {
+    const oldest = lessonCache.keys().next().value
+    if (oldest != null) lessonCache.delete(oldest)
+  }
+  lessonCache.set(key, created)
+  return created
 }
 
 /** The active lesson plus its current lesson keys for a saved profile. */

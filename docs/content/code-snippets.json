@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "date": "2026-12-24",
+  "source": "Selbst erstellt (Freebuff, 24.12.2026)",
+  "license": "AGPL-3.0-only (Projektlizenz)",
+  "charset": "ASCII-Teilmenge, die laut src/lib/layouts.ts auf Deutsch QWERTZ und US QWERTY tippbar ist (ohne Backtick, Zirkumflex, Tilde, Umlaute, ß und €)",
+  "snippets": [
+    {
+      "id": "js-summe",
+      "language": "javascript",
+      "title": "Summe einer Liste",
+      "text": "function summe(liste) { return liste.reduce((a, b) => a + b, 0); }",
+      "source": "Selbst erstellt (Freebuff, 24.12.2026)",
+      "license": "AGPL-3.0-only (Projektlizenz)"
+    },
+    {
+      "id": "js-objekt",
+      "language": "javascript",
+      "title": "Objekt mit Liste",
+      "text": "const person = { name: \"Ada\", alter: 36, werte: [1, 2, 3] };",
+      "source": "Selbst erstellt (Freebuff, 24.12.2026)",
+      "license": "AGPL-3.0-only (Projektlizenz)"
+    },
+    {
+      "id": "js-ziffern",
+      "language": "javascript",
+      "title": "Ziffern aus einem Text filtern",
+      "text": "const zahl = parseInt(text.replace(/\\D/g, \"\"), 10);",
+      "source": "Selbst erstellt (Freebuff, 24.12.2026)",
+      "license": "AGPL-3.0-only (Projektlizenz)"
+    },
+    {
+      "id": "js-erste-zeile",
+      "language": "javascript",
+      "title": "Erste Zeile eines Textes",
+      "text": "const erste = text.split(\"\\n\")[0].trim();",
+      "source": "Selbst erstellt (Freebuff, 24.12.2026)",
+      "license": "AGPL-3.0-only (Projektlizenz)"
+    },
+    {
+      "id": "py-liste",
+      "language": "python",
+      "title": "Liste verdoppeln",
+      "text": "zahlen = [x * 2 for x in range(10)]; print(zahlen)",
+      "source": "Selbst erstellt (Freebuff, 24.12.2026)",
+      "license": "AGPL-3.0-only (Projektlizenz)"
+    },
+    {
+      "id": "py-dict",
+      "language": "python",
+      "title": "Wörterbuch mit Liste",
+      "text": "daten = {\"name\": \"Ada\", \"werte\": [1, 2, 3]}; print(daten)",
+      "source": "Selbst erstellt (Freebuff, 24.12.2026)",
+      "license": "AGPL-3.0-only (Projektlizenz)"
+    },
+    {
+      "id": "py-zeilenumbruch",
+      "language": "python",
+      "title": "Zeilenumbruch ausgeben",
+      "text": "text = \"Hallo\\nWelt\"; print(text.upper())",
+      "source": "Selbst erstellt (Freebuff, 24.12.2026)",
+      "license": "AGPL-3.0-only (Projektlizenz)"
+    },
+    {
+      "id": "py-summe",
+      "language": "python",
+      "title": "Summe einer Liste",
+      "text": "werte = [3, 1, 4]; summe = sum(werte); print(summe)",
+      "source": "Selbst erstellt (Freebuff, 24.12.2026)",
+      "license": "AGPL-3.0-only (Projektlizenz)"
+    },
+    {
+      "id": "sh-schleife",
+      "language": "shell",
+      "title": "Zeilenzahl je Textdatei",
+      "text": "for datei in *.txt; do wc -l \"$datei\"; done",
+      "source": "Selbst erstellt (Freebuff, 24.12.2026)",
+      "license": "AGPL-3.0-only (Projektlizenz)"
+    },
+    {
+      "id": "sh-test",
+      "language": "shell",
+      "title": "Datei prüfen",
+      "text": "if [ -f \"notiz.txt\" ]; then echo \"gefunden\"; fi",
+      "source": "Selbst erstellt (Freebuff, 24.12.2026)",
+      "license": "AGPL-3.0-only (Projektlizenz)"
+    },
+    {
+      "id": "sh-find",
+      "language": "shell",
+      "title": "Zeilenzahl aller TypeScript-Dateien",
+      "text": "find . -name \"*.ts\" -exec wc -l {} \\;",
+      "source": "Selbst erstellt (Freebuff, 24.12.2026)",
+      "license": "AGPL-3.0-only (Projektlizenz)"
+    },
+    {
+      "id": "sh-pipe",
+      "language": "shell",
+      "title": "Treffer in einer Datei suchen",
+      "text": "grep -n \"Tagesziel\" README.md | head -5",
+      "source": "Selbst erstellt (Freebuff, 24.12.2026)",
+      "license": "AGPL-3.0-only (Projektlizenz)"
+    }
+  ]
+}

@@ -1,12 +1,21 @@
 import { memo, type RefObject } from 'react'
 import {
+  CODE_LANGUAGES,
   LESSON_MODE_LABELS,
   LESSON_MODE_PRESETS,
   LESSON_MODES,
+  WORD_LIST_IDS,
+  isCodeLanguage,
+  isWordListId,
   type CustomTextAnalysis,
   type KeybrSettings,
   type LessonMode,
 } from '../../lib/keybr'
+import {
+  CODE_LANGUAGE_LABELS,
+  WORD_LIST_LABELS,
+  getPracticeContentInfo,
+} from '../../lib/practiceContent'
 import { formatDurationLabel } from '../../lib/format'
 import { CheckSetting } from './TrainerFields'
 import { TrainerCustomPanel } from './TrainerCustomPanel'
@@ -18,6 +27,8 @@ function presetOptions(presets: readonly number[], value: number): number[] {
 type TrainerModesProps = {
   settings: KeybrSettings
   activeMode: LessonMode
+  contentLoading: boolean
+  contentError: string | null
   customOpen: boolean
   customDraft: string
   customError: string | null
@@ -36,6 +47,8 @@ type TrainerModesProps = {
 export const TrainerModes = memo(function TrainerModes({
   settings,
   activeMode,
+  contentLoading,
+  contentError,
   customOpen,
   customDraft,
   customError,
@@ -52,6 +65,13 @@ export const TrainerModes = memo(function TrainerModes({
   const selectedMode: LessonMode =
     customOpen && settings.lessonMode !== 'custom' ? 'custom' : settings.lessonMode
   const showCustomPanel = settings.lessonMode === 'custom' || customOpen
+  const contentMode =
+    settings.lessonMode === 'wordlist' || settings.lessonMode === 'code'
+      ? settings.lessonMode
+      : null
+  const contentInfo = contentMode ? getPracticeContentInfo(contentMode, settings) : null
+  const contentNote =
+    'Ergebnisse fließen in deine Buchstabenstatistik ein; der adaptive Fokus und das Freischalten pausieren in diesem Modus.'
 
   return (
     <section className="trainer-modes" aria-label="Lektionsmodus und eigener Text">
@@ -159,6 +179,73 @@ export const TrainerModes = memo(function TrainerModes({
           </CheckSetting>
           <span className="trainer-mode-note">Zahlen mit 3 bis 6 Ziffern, keine doppelte Folgeziffer.</span>
         </div>
+      )}
+
+      {!customOpen && settings.lessonMode === 'wordlist' && (
+        <div className="trainer-mode-options trainer-content-options">
+          <label className="trainer-mode-setting">
+            <span>Wortliste</span>
+            <select
+              value={settings.wordListId}
+              aria-label="Wortliste"
+              onChange={(event) => {
+                const value = event.target.value
+                if (isWordListId(value)) onChangeSettings({ wordListId: value })
+              }}
+            >
+              {WORD_LIST_IDS.map((id) => (
+                <option key={id} value={id}>
+                  {WORD_LIST_LABELS[id]}
+                </option>
+              ))}
+            </select>
+          </label>
+          {contentInfo && (
+            <span className="trainer-content-meta" title={contentInfo.description}>
+              {contentInfo.count} {contentInfo.unit} · eigene Inhalte · AGPL-3.0
+            </span>
+          )}
+          <span className="trainer-mode-note trainer-content-note">{contentNote}</span>
+        </div>
+      )}
+
+      {!customOpen && settings.lessonMode === 'code' && (
+        <div className="trainer-mode-options trainer-content-options">
+          <label className="trainer-mode-setting">
+            <span>Sprache</span>
+            <select
+              value={settings.codeLanguage}
+              aria-label="Codesprache"
+              onChange={(event) => {
+                const value = event.target.value
+                if (isCodeLanguage(value)) onChangeSettings({ codeLanguage: value })
+              }}
+            >
+              {CODE_LANGUAGES.map((language) => (
+                <option key={language} value={language}>
+                  {CODE_LANGUAGE_LABELS[language]}
+                </option>
+              ))}
+            </select>
+          </label>
+          {contentInfo && (
+            <span className="trainer-content-meta" title={contentInfo.description}>
+              {contentInfo.count} {contentInfo.unit} · eigene Inhalte · AGPL-3.0
+            </span>
+          )}
+          <span className="trainer-mode-note trainer-content-note">{contentNote}</span>
+        </div>
+      )}
+
+      {contentMode != null && contentLoading && (
+        <p className="trainer-mode-note trainer-content-status" role="status">
+          Übungsinhalt wird geladen …
+        </p>
+      )}
+      {contentError != null && (
+        <p className="trainer-mode-note trainer-content-error" role="alert">
+          {contentError}
+        </p>
       )}
 
       {activeMode !== settings.lessonMode && (

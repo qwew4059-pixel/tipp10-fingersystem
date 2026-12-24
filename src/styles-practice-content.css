@@ -1,0 +1,36 @@
+/* Schritt 4: Wortliste und Code – Ergänzungen zu Trainer-Modi (additiv). */
+.trainer-content-options {
+  max-width: 44rem;
+  text-align: center;
+}
+
+.trainer-content-meta {
+  color: var(--t-text-muted);
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.trainer-content-note {
+  flex-basis: 100%;
+  max-width: 40rem;
+  margin: 0;
+  color: var(--t-text-secondary);
+}
+
+.trainer-content-status {
+  color: var(--t-text-secondary);
+}
+
+.trainer-content-error {
+  color: var(--t-danger);
+  text-decoration: underline wavy var(--t-danger);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.typing-text--loading {
+  color: var(--t-text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+}
