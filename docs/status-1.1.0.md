@@ -31,6 +31,12 @@ Das Speicherformat bleibt Version 2; vorhandene Profile und Exporte aus 1.0.0 bl
 - **Build/Live-Abgleich:** 31/31 Dateien aus `dist/` (Index, 20 JS/CSS-Dateien, 10 Schriftdateien) per SHA-256 identisch mit der Live-Seite.
 - **Live-Kurzprüfung (Playwright, Chromium):** alle 9 Routen direkt und nach Neuladen HTTP 200 mit erwartetem Titel; `/trainer` mit frischem Profil zeigt 8 Modus-Schaltflächen inkl. „Wortliste“ und „Code“, laufende Lektion, Tagesziel „Heute 0 von 10 Min.“ und Prognosekasten „Für eine Schätzung gibt es noch nicht genug Daten.“; `/statistik` zeigt den leeren Zustand inkl. Prognose-Hinweis; bei 390 px kein horizontaler Überlauf (`scrollWidth` = `innerWidth` = 390); Konsole und `pageerror` leer.
 
+### Vercel-Production (25.12.2026)
+
+- **Production-URL:** <https://tipp10-fingersystem.vercel.app> (Vercel-Projekt `tipp10-fingersystem`, Team `acme-2457`, Production-Deployment `dpl_7kKYgWFi1spp3CXPyFXNewKJB8Fi`). SPA-Fallback über `vercel.json` (`/(.*)` → `/index.html`).
+- **Build klont das Repository:** Das Vercel-Projekt ist nicht mit dem GitHub-Konto verbunden (`git_info_fail`: „A Github account is not connected to this Vercel account“). Der Build-Befehl klont daher beim Deployment `https://github.com/qwew4059-pixel/tipp10-fingersystem.git` nach `/tmp/r`, kopiert `src`, `docs`, `index.html`, `tsconfig.json`, `vite.config.ts` ins Projektverzeichnis und baut mit `npm run build`. Hochgeladen werden nur `package.json` und `vercel.json`; der Build installiert die Abhängigkeiten mit `npm install --include=dev`.
+- **Prüfung:** Alle 9 Routen liefern HTTP 200 mit `index.html` (SPA-Rewrite); 31/31 Dateien aus dem lokalen Build sind per SHA-256 identisch mit der Live-Seite. Keine visuelle Browserprüfung.
+
 ## 4. Tag, GitHub Release und CI
 
 - **Tag:** `v1.1.0` auf dem Release-Commit `b9525c1` auf `main`.

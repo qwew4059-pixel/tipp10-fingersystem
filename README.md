@@ -14,6 +14,11 @@ eigenen Inhalten unter AGPL-3.0 sowie Lernrate und Tempo-Prognose je Fokus-Buchs
 **Repository:** [github.com/qwew4059-pixel/tipp10-fingersystem](https://github.com/qwew4059-pixel/tipp10-fingersystem)
 (öffentlich, AGPL-3.0).
 
+**Live:** <https://tipp10-fingersystem.vercel.app> (Vercel-Production). Das Vercel-Projekt
+`tipp10-fingersystem` ist nicht mit GitHub verbunden. Der Build-Befehl klont daher beim
+Deployment das öffentliche Repository, kopiert `src/`, `docs/`, `index.html`,
+`tsconfig.json` und `vite.config.ts` und baut dann mit `npm run build`.
+
 ## Setup und Nutzung
 
 Voraussetzungen: [Bun](https://bun.sh) (getestet mit Bun 1.x) und ein aktueller Browser.
@@ -248,7 +253,7 @@ gefüllt, Stagnation, 390 px). Tests warten auf sichtbare
 Zustände und schlagen bei `console.error`/`pageerror` fehl; die CI führt `typecheck`, `test`,
 `build` und E2E aus und speichert bei Fehlern den Playwright-Report.
 
-- `src/components/Trainer.tsx` + `src/components/trainer/` – Trainer-Hülle, Sitzung (`useKeybrSession.ts`), Lade-Logik (`usePracticeContent.ts`, `useCustomMode.ts`, `sessionInitial.ts`, `sessionOutcome.ts`), Export/Import, Panels, Tastaturkürzel; `TodayGoal.tsx` für das Tagesziel
+- `src/components/Trainer.tsx` + `src/components/trainer/` – Trainer-Hülle, Sitzung (`useKeybrSession.ts`), Lade-Logik (`usePracticeContent.ts`, `useCustomMode.ts`, `sessionTarget.ts`, `sessionDraft.ts`), Export/Import, Panels, Tastaturkürzel; `TodayGoal.tsx` für das Tagesziel
 - `src/lib/practiceContent.ts`, `src/content/` – Content-Registry, dynamische Imports und Wrapper für Wortlisten/Code
 - `src/lib/forecastText.ts` – deutsche, als Schätzung gekennzeichnete Texte für die Prognose (nie NaN/Infinity/negativ)
 - `src/lib/keybr/` – portierte keybr-Engine (u. a. `wordlist.ts`, `code.ts`, `contentids.ts`, `learningrate.ts`, `learningsession.ts`) samt Daten unter `data/`
