@@ -16,8 +16,8 @@ eigenen Inhalten unter AGPL-3.0 sowie Lernrate und Tempo-Prognose je Fokus-Buchs
 
 **Live:** <https://tipp10-fingersystem.vercel.app> (Vercel-Production). Das Vercel-Projekt
 `tipp10-fingersystem` ist nicht mit GitHub verbunden. Der Build-Befehl klont daher beim
-Deployment das öffentliche Repository, kopiert `src/`, `docs/`, `index.html`,
-`tsconfig.json` und `vite.config.ts` und baut dann mit `npm run build`.
+Deployment das komplette öffentliche Repository in ein temporäres Verzeichnis, baut dort
+mit `npm install` und `npm run build` und kopiert `dist` zurück ins Projektverzeichnis.
 
 ## Setup und Nutzung
 
